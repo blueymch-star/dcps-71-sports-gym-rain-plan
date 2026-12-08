@@ -1,0 +1,2549 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>大庄國小體育館 3D 互動導覽</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0f172a;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .preset-btn.active {
+      background-color: #16a34a;
+      color: #ffffff;
+      border-color: #4ade80;
+      box-shadow: 0 4px 14px rgba(22, 163, 74, 0.45);
+    }
+    .layer-btn.active {
+      background-color: #0284c7;
+      color: #ffffff;
+      border-color: #38bdf8;
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="text-slate-100 select-none">
+
+  <!-- 3D 畫布容器 -->
+  <div id="canvas-container"></div>
+
+  <!-- 頂部控制列 -->
+  <header class="fixed top-0 left-0 right-0 z-20 pointer-events-none p-3 sm:p-4 flex flex-wrap items-start justify-between gap-2">
+    <!-- 左側標題與操作提示 -->
+    <div class="pointer-events-auto bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-2xl px-4 py-2.5 shadow-xl max-w-md">
+      <div class="flex items-center gap-2">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <h1 class="text-sm sm:text-base font-bold tracking-wide text-white">大庄國小體育館 3D 空間導覽</h1>
+      </div>
+      <p class="text-[11px] sm:text-xs text-slate-300 mt-0.5 leading-relaxed">
+        單指旋轉 · 雙指縮放 · 拖曳平移 · 點選下方視角按鈕快速移動
+      </p>
+    </div>
+
+    <!-- 右側工具按鈕組 -->
+    <div class="pointer-events-auto flex flex-wrap items-center gap-2">
+      <!-- 樓層顯示切換 -->
+      <div class="bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-xl p-1 flex items-center gap-1 shadow-lg">
+        <button id="btn-layer-all" class="layer-btn active px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-200 border border-transparent transition">
+          全部樓層
+        </button>
+        <button id="btn-layer-2f" class="layer-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-200 border border-transparent transition">
+          僅看 1F 球場
+        </button>
+      </div>
+
+      <!-- 天花板開關 -->
+      <button id="btn-roof-toggle" class="bg-slate-900/85 hover:bg-slate-800 backdrop-blur-md border border-sky-400/60 rounded-xl px-3 py-2 text-xs font-medium text-slate-200 flex items-center gap-1.5 shadow-lg transition">
+        <span id="roof-dot" class="w-2 h-2 rounded-full bg-sky-400"></span>
+        <span>氣樓天花板</span>
+      </button>
+
+      <!-- 座標拾取開關 -->
+      <button id="btn-picker-toggle" class="bg-slate-900/85 hover:bg-slate-800 backdrop-blur-md border border-slate-700/80 rounded-xl px-3 py-2 text-xs font-medium text-slate-200 flex items-center gap-1.5 shadow-lg transition">
+        <span id="picker-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+        <span>座標拾取</span>
+      </button>
+
+      <!-- 重置全景 -->
+      <button id="btn-reset-view" class="bg-slate-900/85 hover:bg-slate-800 backdrop-blur-md border border-slate-700/80 rounded-xl px-3 py-2 text-xs font-medium text-slate-200 shadow-lg transition">
+        重置全景
+      </button>
+    </div>
+  </header>
+
+  <!-- 開發者座標拾取面板（預設隱藏） -->
+  <div id="picker-panel" class="hidden fixed top-20 right-3 sm:right-4 z-20 w-72 sm:w-80 bg-slate-900/92 backdrop-blur-md border border-amber-500/50 rounded-2xl p-3.5 shadow-2xl">
+    <div class="flex items-center justify-between border-b border-slate-700/80 pb-2 mb-2">
+      <span class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+        座標拾取模式已開啟
+      </span>
+      <button id="btn-copy-coord" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] px-2.5 py-1 rounded-lg transition">
+        複製參數
+      </button>
+    </div>
+    <p class="text-[11px] text-slate-300 mb-2">點擊場景中任意地板、看台或舞台表面取得座標：</p>
+    <pre id="picker-output" class="bg-slate-950/90 border border-slate-800 rounded-xl p-2.5 text-[11px] text-emerald-300 font-mono overflow-x-auto leading-relaxed">尚未點擊任何位置</pre>
+  </div>
+
+  <!-- 底部快速視角切換列 -->
+  <nav class="fixed bottom-3 sm:bottom-5 left-0 right-0 z-20 pointer-events-none px-3">
+    <div id="preset-bar" class="pointer-events-auto mx-auto max-w-5xl bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-2xl p-1.5 shadow-2xl flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+      <!-- 由 JS 動態填入 CAMERA_PRESETS 按鈕 -->
+    </div>
+  </nav>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. 體育館 1:1 實景實測比例參數設定（依實地量測數據建構，單位：公尺）
+    //    北端（-Z）為舞台，南端（+Z）為「感恩 學習 健康」看台，西（-X）東（+X）
+    //    座標原點 (0, 0, 0) 位於 19m × 32m 楓木地板正中央
+    // =========================================================================
+    const GYM_CONFIG = {
+      courtW: 19.0,                // 1F 楓木地板寬度（東西向）
+      courtL: 32.0,                // 1F 楓木地板長度（南北向 Z = -16.0 ~ +16.0）
+      sideMargin1F: 1.5,           // 木地板距離左右 1F 牆各 1.5m（1F 淨寬 22.0m）
+      southMargin1F: 2.3,          // 木地板離南側後牆 2.3m
+      stageMargin1F: 1.3,          // 木地板離北端舞台前緣 1.3m
+
+      walkwayW: 0.92,              // 2F 兩側懸挑總寬（淨走道 0.70m + 女兒牆厚 0.22m）
+      southWalkwayW: 1.74,         // 2F 後側懸挑總寬（淨走道 1.50m + 女兒牆厚 0.24m）
+      floor2Y: 4.0,                // 2F 綠色走道地板高度
+      parapetTopY: 4.42,           // 2F 水泥矮牆頂面高度
+      railingTopY: 5.10,           // 2F 不鏽鋼三橫桿扶手頂端高度
+
+      courtCenterZ: 0.0,           // 籃球場中線 Z 座標（正對第 3、4 柱之間）
+
+      // 6 對結構位置：中間 4 支柱柱間淨距 4.30m（柱寬 0.68m，柱心距 4.98m），兩端為樓梯口隔間實牆（前後樓梯口總相距 30.7m）
+      colZs: [-12.32, -7.47, -2.49, 2.49, 7.47, 12.32],
+
+      // 北端舞台參數（舞台前緣距木地板 1.3m => Z = -17.3m）
+      stage: {
+        height: 1.05,
+        depth: 5.4,
+        width: 14.6,
+        frontZ: -17.3,
+        zCenter: -20.0
+      },
+
+      // 2F/3F 橄欖綠水泥階梯看台（階梯深均為 80cm：兩側 5 層階梯、後方南側 8 層階梯）
+      sideStands: {
+        tiers: 5,
+        riserH: 0.34,              // 兩側每階高 34cm，5 階總升 1.70m（頂階達 y=5.70m）
+        treadD: 0.80               // 實測階梯寬（深度）80cm，5 階總深 4.00m
+      },
+      southStands: {
+        tiers: 8,
+        riserH: 0.26,              // 後方南側 8 層階梯（每階 26cm，總升 2.08m，頂階達 y=6.08m）
+        treadD: 0.80               // 實測階梯寬（深度）80cm，8 階總深 6.40m
+      },
+
+      // 三階挑高氣樓天花板高度
+      ceiling: {
+        tier1Y: 8.0,               // 周邊看台／舞台上方低天花板
+        tier2Y: 9.4,               // 南北過渡層天花板（含百葉氣窗）
+        tier3Y: 10.7               // 中央主球場最高挑高天窗層
+      }
+    };
+
+    const WALL_1F_X = GYM_CONFIG.courtW / 2 + GYM_CONFIG.sideMargin1F; // 11.00m（1F 東西淨寬 22.0m）
+    const innerX = WALL_1F_X - GYM_CONFIG.walkwayW; // 10.08m（2F 挑空半寬，淨走道 0.70m）
+    GYM_CONFIG.innerX = innerX;
+    const OUTER_X = WALL_1F_X + GYM_CONFIG.sideStands.tiers * GYM_CONFIG.sideStands.treadD; // 15.00m（外牆總寬 30.0m）
+
+    const WALL_1F_SOUTH_Z = GYM_CONFIG.courtL / 2 + GYM_CONFIG.southMargin1F; // 18.30m
+    GYM_CONFIG.southParapetZ = WALL_1F_SOUTH_Z - GYM_CONFIG.southWalkwayW; // 16.56m（後側淨走道 1.50m）
+    GYM_CONFIG.northWallZ = GYM_CONFIG.stage.frontZ - GYM_CONFIG.stage.depth; // -22.70m
+    const OUTER_SOUTH_Z = WALL_1F_SOUTH_Z + GYM_CONFIG.southStands.tiers * GYM_CONFIG.southStands.treadD; // 24.70m
+
+    /**
+     * 底部快速相機視角預設（依 1:1 實測座標更新）
+     */
+    const CAMERA_PRESETS = [
+      {
+        id: 'overview',
+        label: '全景鳥瞰',
+        cameraPos: [32.0, 27.0, 36.0],
+        lookAt: [0.0, 3.0, 0.0]
+      },
+      {
+        id: 'stage-front',
+        label: '舞台正面',
+        cameraPos: [0.0, 2.1, -2.0],
+        lookAt: [0.0, 2.5, -20.0]
+      },
+      {
+        id: 'court-south',
+        label: '南向看台與字牌',
+        cameraPos: [0.0, 2.0, -9.0],
+        lookAt: [0.0, 4.2, 16.6]
+      },
+      {
+        id: 'stands-south',
+        label: '南側 3F 看台俯瞰',
+        cameraPos: [0.0, 6.8, 10.5],
+        lookAt: [0.0, 5.0, 21.5]
+      },
+      {
+        id: 'stands-east',
+        label: '東側 5 層看台',
+        cameraPos: [10.65, 5.52, -16.8],
+        lookAt: [12.1, 4.75, 4.0]
+      },
+      {
+        id: 'corner-se',
+        label: '東南角樓梯與籃架',
+        cameraPos: [-9.5, 5.6, 9.5],
+        lookAt: [3.0, 3.5, 19.5]
+      },
+      {
+        id: 'wall-west',
+        label: '西側牆面與籃架',
+        cameraPos: [8.2, 2.4, 0.0],
+        lookAt: [-11.0, 3.2, 0.0]
+      },
+      {
+        id: 'nw-stair-1f',
+        label: '舞台旁樓梯口',
+        cameraPos: [-6.6, 1.75, -15.2],
+        lookAt: [-13.2, 2.35, -16.0]
+      },
+      {
+        id: 'se-stair-2f',
+        label: '南東轉角樓梯口',
+        cameraPos: [7.8, 5.35, 17.3],
+        lookAt: [13.8, 4.95, 16.5]
+      },
+      {
+        id: 'ne-stair-3f',
+        label: '3F 舞台側樓梯',
+        cameraPos: [10.6, 5.45, -19.2],
+        lookAt: [13.4, 5.15, -14.2]
+      }
+    ];
+
+    // =========================================================================
+    // 2. 全域狀態與 DOM 參照
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const presetBar = document.getElementById('preset-bar');
+    const btnLayerAll = document.getElementById('btn-layer-all');
+    const btnLayer2F = document.getElementById('btn-layer-2f');
+    const btnRoofToggle = document.getElementById('btn-roof-toggle');
+    const roofDot = document.getElementById('roof-dot');
+    const btnPickerToggle = document.getElementById('btn-picker-toggle');
+    const pickerDot = document.getElementById('picker-dot');
+    const pickerPanel = document.getElementById('picker-panel');
+    const pickerOutput = document.getElementById('picker-output');
+    const btnCopyCoord = document.getElementById('btn-copy-coord');
+    const btnResetView = document.getElementById('btn-reset-view');
+
+    let scene, camera, renderer, controls;
+    let pickableGroup, floor23Group, roofGroup;
+    let pickerMarker;
+
+    let isPickerMode = false;
+    let isRoofVisible = true;
+    let lastPickedText = '';
+    let pointerDownPos = { x: 0, y: 0 };
+
+    const cameraTween = {
+      active: false,
+      startTime: 0,
+      duration: 900,
+      startPos: new THREE.Vector3(),
+      endPos: new THREE.Vector3(),
+      startTarget: new THREE.Vector3(),
+      endTarget: new THREE.Vector3()
+    };
+
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+
+    // =========================================================================
+    // 3. 輔助幾何與實景程序紋理生成函式
+    // =========================================================================
+
+    function addBox(parent, name, w, h, d, x, y, z, material, castShadow = true, receiveShadow = true) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+      mesh.name = name;
+      mesh.position.set(x, y, z);
+      mesh.castShadow = castShadow;
+      mesh.receiveShadow = receiveShadow;
+      parent.add(mesh);
+      return mesh;
+    }
+
+    /**
+     * 建立單面牆板／天花板（FrontSide 朝內或朝下，鳥瞰視角自動背面剔除不遮擋）
+     */
+    function addInwardPlane(parent, name, w, h, x, y, z, rotX, rotY, material, receiveShadow = true) {
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
+      mesh.name = name;
+      mesh.position.set(x, y, z);
+      mesh.rotation.set(rotX, rotY, 0);
+      mesh.castShadow = false;
+      mesh.receiveShadow = receiveShadow;
+      parent.add(mesh);
+      return mesh;
+    }
+
+    /**
+     * 繪製一樓綜合楓木運動地板（1:1 公尺比例，以 19×32m 木地板中心點對齊：中央 FIBA 籃球場、中央排球場、四角共四面 BWF 羽球場）
+     */
+    function createMultiSportCourtTexture() {
+      const pxPerM = 80; // X/Z 等比例（80px = 1m），確保圓形與幾何比例不變形
+      const floorW_m = GYM_CONFIG.courtW; // 19.0m
+      const floorL_m = GYM_CONFIG.courtL; // 32.0m
+      const W = Math.round(floorW_m * pxPerM); // 1520
+      const H = Math.round(floorL_m * pxPerM); // 2560
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      const toPxX = (xm) => (floorW_m / 2 + xm) * pxPerM;
+      const toPxZ = (zm) => (floorL_m / 2 + zm) * pxPerM;
+      const cx = W / 2;
+      const cz = H / 2;
+
+      // 溫暖亮面楓木底色
+      ctx.fillStyle = '#D5984B';
+      ctx.fillRect(0, 0, W, H);
+
+      // 垂直（南北向）木條拼花
+      const plankCols = 76;
+      const plankW = W / plankCols;
+      for (let c = 0; c < plankCols; c++) {
+        ctx.fillStyle = c % 2 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(110,48,12,0.045)';
+        ctx.fillRect(c * plankW, 0, plankW, H);
+        ctx.strokeStyle = 'rgba(110, 48, 12, 0.12)';
+        ctx.lineWidth = 1.0;
+        ctx.beginPath();
+        ctx.moveTo(c * plankW, 0);
+        ctx.lineTo(c * plankW, H);
+        ctx.stroke();
+      }
+
+      // 標準 FIBA 籃球場尺寸（15.0m × 28.0m，置中於 19m × 32m 木地板中心點，四周各留 2.0m 木地板）
+      const bballHalfW = 7.5;
+      const bballHalfL = 14.0;
+
+      // 中央實心黃色大圓（半徑 1.80m，置中於木地板中心）
+      ctx.fillStyle = 'rgba(234, 210, 75, 0.72)';
+      ctx.beginPath();
+      ctx.arc(cx, cz, 1.80 * pxPerM, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 南北兩端：經典 FIBA 梯形藍色禁區（底線寬 6.0m、罰球線寬 3.6m、深 5.80m）
+      const keyBaseHalfW = 3.0;
+      const keyTopHalfW = 1.8;
+      const keyDepth = 5.80;
+
+      const drawTrapezoidKey = (zSign) => {
+        const zBase = zSign * bballHalfL;
+        const zTop = zSign * (bballHalfL - keyDepth);
+        const yBase = toPxZ(zBase);
+        const yTop = toPxZ(zTop);
+
+        ctx.fillStyle = '#2A5C94';
+        ctx.beginPath();
+        ctx.moveTo(toPxX(-keyBaseHalfW), yBase);
+        ctx.lineTo(toPxX(keyBaseHalfW), yBase);
+        ctx.lineTo(toPxX(keyTopHalfW), yTop);
+        ctx.lineTo(toPxX(-keyTopHalfW), yTop);
+        ctx.closePath();
+        ctx.fill();
+
+        // 模擬木地板磨損木紋透出
+        ctx.fillStyle = 'rgba(213, 152, 75, 0.22)';
+        for (let i = 0; i < 14; i++) {
+          const sx = toPxX(-keyBaseHalfW + (i / 14) * (keyBaseHalfW * 2));
+          ctx.fillRect(sx, Math.min(yBase, yTop), 8, keyDepth * pxPerM);
+        }
+
+        // 白色禁區框線與罰球半圓（半徑 1.80m）
+        ctx.strokeStyle = '#F8FAFC';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(toPxX(-keyBaseHalfW), yBase);
+        ctx.lineTo(toPxX(keyBaseHalfW), yBase);
+        ctx.lineTo(toPxX(keyTopHalfW), yTop);
+        ctx.lineTo(toPxX(-keyTopHalfW), yTop);
+        ctx.closePath();
+        ctx.stroke();
+
+        const isNorth = zSign < 0;
+        ctx.beginPath();
+        ctx.arc(cx, yTop, 1.80 * pxPerM, isNorth ? 0 : Math.PI, isNorth ? Math.PI : Math.PI * 2, false);
+        ctx.stroke();
+
+        // 罰球區內虛線半圓
+        ctx.save();
+        ctx.setLineDash([14, 14]);
+        ctx.beginPath();
+        ctx.arc(cx, yTop, 1.80 * pxPerM, isNorth ? Math.PI : 0, isNorth ? Math.PI * 2 : Math.PI, false);
+        ctx.stroke();
+        ctx.restore();
+
+        // 標準三分線（籃框中心距底線 1.575m，半徑 6.25m＋兩側底角直線）
+        const zRim = zSign * (bballHalfL - 1.575);
+        const yRim = toPxZ(zRim);
+        const threeR = 6.25;
+        ctx.beginPath();
+        ctx.moveTo(toPxX(-threeR), yBase);
+        ctx.lineTo(toPxX(-threeR), yRim);
+        ctx.arc(cx, yRim, threeR * pxPerM, Math.PI, 0, isNorth);
+        ctx.lineTo(toPxX(threeR), yBase);
+        ctx.stroke();
+      };
+
+      drawTrapezoidKey(-1);
+      drawTrapezoidKey(1);
+
+      // 白色籃球場邊線、中線與中圈（15m × 28m 嚴格置中於木地板中心）
+      ctx.strokeStyle = '#F8FAFC';
+      ctx.lineWidth = 7;
+      ctx.strokeRect(toPxX(-bballHalfW), toPxZ(-bballHalfL), bballHalfW * 2 * pxPerM, bballHalfL * 2 * pxPerM);
+
+      ctx.beginPath();
+      ctx.moveTo(toPxX(-bballHalfW), cz);
+      ctx.lineTo(toPxX(bballHalfW), cz);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cz, 1.80 * pxPerM, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 黃色排球場標線（9.0m × 18.0m，置中於木地板中心）
+      const vbHalfW = 4.5;
+      const vbHalfL = 9.0;
+      ctx.strokeStyle = '#EAB308';
+      ctx.lineWidth = 5;
+      ctx.strokeRect(toPxX(-vbHalfW), toPxZ(-vbHalfL), vbHalfW * 2 * pxPerM, vbHalfL * 2 * pxPerM);
+      ctx.beginPath();
+      ctx.moveTo(toPxX(-vbHalfW), toPxZ(-3.0));
+      ctx.lineTo(toPxX(vbHalfW), toPxZ(-3.0));
+      ctx.moveTo(toPxX(-vbHalfW), toPxZ(3.0));
+      ctx.lineTo(toPxX(vbHalfW), toPxZ(3.0));
+      ctx.stroke();
+
+      // 紅色羽球場標線（共 4 面標準 BWF 6.10m × 13.40m 羽球場，位於籃球場四角）
+      ctx.strokeStyle = '#DC2626';
+      ctx.lineWidth = 4;
+      const bdW = 6.10;
+      const bdL = 13.40;
+      const sideMargin = 0.12; // 外側雙打邊線距籃球場邊線 12cm（即 X = ±7.38m）
+      const endMargin = 0.20;  // 端線距籃球場底線 20cm（即 Z = ±13.80m，另一端距中線 40cm）
+      const sideAlley = 0.46;  // 單／雙打邊線間距 46cm
+      const backAlley = 0.76;  // 雙打後發球線距端線 76cm
+      const shortService = 1.98; // 前發球線距球網 1.98m
+
+      [-1, 1].forEach((xSign) => {
+        const xOuter = xSign * (bballHalfW - sideMargin);
+        const xInner = xOuter - xSign * bdW;
+        const xMin = Math.min(xOuter, xInner);
+        const xMax = Math.max(xOuter, xInner);
+        const xMid = (xMin + xMax) / 2;
+
+        [-1, 1].forEach((zSign) => {
+          const zOuter = zSign * (bballHalfL - endMargin);
+          const zInner = zOuter - zSign * bdL;
+          const zMin = Math.min(zOuter, zInner);
+          const zMax = Math.max(zOuter, zInner);
+          const zMid = (zMin + zMax) / 2;
+
+          // 外框（雙打邊線與端線）
+          ctx.strokeRect(toPxX(xMin), toPxZ(zMin), bdW * pxPerM, bdL * pxPerM);
+          // 單打內邊線
+          ctx.strokeRect(toPxX(xMin + sideAlley), toPxZ(zMin), (bdW - sideAlley * 2) * pxPerM, bdL * pxPerM);
+
+          ctx.beginPath();
+          // 雙打後發球線（兩端各距端線 0.76m）
+          ctx.moveTo(toPxX(xMin), toPxZ(zMin + backAlley));
+          ctx.lineTo(toPxX(xMax), toPxZ(zMin + backAlley));
+          ctx.moveTo(toPxX(xMin), toPxZ(zMax - backAlley));
+          ctx.lineTo(toPxX(xMax), toPxZ(zMax - backAlley));
+
+          // 中央球網線
+          ctx.moveTo(toPxX(xMin), toPxZ(zMid));
+          ctx.lineTo(toPxX(xMax), toPxZ(zMid));
+
+          // 前發球線（球網兩側各 1.98m）
+          ctx.moveTo(toPxX(xMin), toPxZ(zMid - shortService));
+          ctx.lineTo(toPxX(xMax), toPxZ(zMid - shortService));
+          ctx.moveTo(toPxX(xMin), toPxZ(zMid + shortService));
+          ctx.lineTo(toPxX(xMax), toPxZ(zMid + shortService));
+
+          // 中發球線（由兩側端線延伸至前發球線，前發球區留空）
+          ctx.moveTo(toPxX(xMid), toPxZ(zMin));
+          ctx.lineTo(toPxX(xMid), toPxZ(zMid - shortService));
+          ctx.moveTo(toPxX(xMid), toPxZ(zMid + shortService));
+          ctx.lineTo(toPxX(xMid), toPxZ(zMax));
+          ctx.stroke();
+        });
+      });
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      return tex;
+    }
+
+    /**
+     * 灰綠色磨石子地板紋理（1F 週邊走廊與轉角樓梯用）
+     */
+    function createTerrazzoTexture() {
+      const S = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = S;
+      canvas.height = S;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#8C958E';
+      ctx.fillRect(0, 0, S, S);
+
+      const colors = ['#CBD5E1', '#64748B', '#D6D3D1', '#475569', '#E2E8F0'];
+      for (let i = 0; i < 2400; i++) {
+        ctx.fillStyle = colors[i % colors.length];
+        const x = (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1 * S;
+        const y = (Math.sin(i * 78.233) * 43758.5453 % 1 + 1) % 1 * S;
+        const r = 1.2 + (i % 3);
+        ctx.fillRect(x, y, r, r);
+      }
+
+      // 分格銅條
+      ctx.strokeStyle = 'rgba(202, 178, 120, 0.35)';
+      ctx.lineWidth = 2;
+      for (let g = 0; g <= S; g += 128) {
+        ctx.beginPath();
+        ctx.moveTo(g, 0);
+        ctx.lineTo(g, S);
+        ctx.moveTo(0, g);
+        ctx.lineTo(S, g);
+        ctx.stroke();
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(8, 8);
+      return tex;
+    }
+
+    /**
+     * 「新竹市香山區大庄國民小學71屆校慶」紅布條紋理
+     */
+    function createSchoolBannerTexture() {
+      const W = 2048;
+      const H = 224;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#B91C1C');
+      grad.addColorStop(0.5, '#DC2626');
+      grad.addColorStop(1, '#991B1B');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+      ctx.lineWidth = 5;
+      ctx.strokeRect(12, 12, W - 24, H - 24);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 90px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(0,0,0,0.45)';
+      ctx.shadowBlur = 8;
+      ctx.fillText('新竹市香山區大庄國民小學71屆校慶', W / 2, H / 2 + 4);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    /**
+     * 國旗與國父遺像紋理
+     */
+    function createFlagAndPortraitTexture() {
+      const W = 768;
+      const H = 560;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, W, H);
+
+      const fx = 64, fy = 20, fw = 640, fh = 420;
+      ctx.fillStyle = '#DE2910';
+      ctx.fillRect(fx, fy, fw, fh);
+      ctx.fillStyle = '#000095';
+      ctx.fillRect(fx, fy, fw / 2, fh / 2);
+
+      const cx = fx + fw / 4;
+      const cy = fy + fh / 4;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      for (let i = 0; i < 24; i++) {
+        const angle = (i * Math.PI) / 12;
+        const r = i % 2 === 0 ? 78 : 42;
+        const px = cx + Math.cos(angle) * r;
+        const py = cy + Math.sin(angle) * r;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#000095';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 44, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 37, 0, Math.PI * 2);
+      ctx.fill();
+
+      const pw = 148, ph = 192;
+      const px = W / 2 - pw / 2;
+      const py = fy + fh - 65;
+      ctx.fillStyle = '#451A03';
+      ctx.fillRect(px - 10, py - 10, pw + 20, ph + 20);
+      ctx.fillStyle = '#E2E8F0';
+      ctx.fillRect(px, py, pw, ph);
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.arc(W / 2, py + 76, 36, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1E293B';
+      ctx.beginPath();
+      ctx.roundRect(W / 2 - 58, py + 118, 116, 102, 18);
+      ctx.fill();
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    /**
+     * 酒紅色打褶舞台帷幕＋金色流蘇
+     */
+    function createBurgundyCurtainTexture(repeatX = 6, hasGoldFringe = true) {
+      const W = 256;
+      const H = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, W, 0);
+      grad.addColorStop(0.0, '#4A0818');
+      grad.addColorStop(0.25, '#78122B');
+      grad.addColorStop(0.5, '#8E1734');
+      grad.addColorStop(0.75, '#680E24');
+      grad.addColorStop(1.0, '#450615');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      if (hasGoldFringe) {
+        const fringeH = 28;
+        ctx.fillStyle = '#D97706';
+        ctx.fillRect(0, H - fringeH, W, fringeH);
+        ctx.fillStyle = '#FBBF24';
+        for (let x = 0; x < W; x += 8) {
+          ctx.fillRect(x, H - fringeH + 4, 4, fringeH - 4);
+        }
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.repeat.set(repeatX, 1);
+      return tex;
+    }
+
+    /**
+     * 南側 2F 女兒牆金色立體校訓字牌：「感恩」「學習」「健康」
+     */
+    function createSouthMottoTexture() {
+      const W = 2048;
+      const H = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#E8E6DF';
+      ctx.fillRect(0, 0, W, H);
+
+      // 頂部綠色小壓條（實景照片中有細綠邊）
+      ctx.fillStyle = '#4B6F44';
+      ctx.fillRect(0, 0, W, 18);
+
+      const words = ['感恩', '學習', '健康'];
+      const xs = [W * 0.25, W * 0.5, W * 0.75];
+      ctx.font = 'bold 110px "DFKai-SB", "BiauKai", "Noto Serif TC", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      words.forEach((w, idx) => {
+        ctx.fillStyle = 'rgba(0,0,0,0.28)';
+        ctx.fillText(w, xs[idx] + 4, H / 2 + 12);
+        const grad = ctx.createLinearGradient(0, H / 2 - 55, 0, H / 2 + 55);
+        grad.addColorStop(0, '#D4B86A');
+        grad.addColorStop(0.5, '#A68838');
+        grad.addColorStop(1, '#786022');
+        ctx.fillStyle = grad;
+        ctx.fillText(w, xs[idx], H / 2 + 8);
+      });
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    /**
+     * 東西兩側北端 2F 牆面直式書法匾額陣列
+     */
+    function createCalligraphyRowTexture(phrases) {
+      const W = 2048;
+      const H = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#E8E6DF';
+      ctx.fillRect(0, 0, W, H);
+
+      const count = phrases.length;
+      const slotW = W / count;
+      phrases.forEach((text, i) => {
+        const px = i * slotW + 10;
+        const pw = slotW - 20;
+        ctx.fillStyle = '#F5F2E8';
+        ctx.fillRect(px, 16, pw, H - 32);
+        ctx.strokeStyle = '#64748B';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(px, 16, pw, H - 32);
+
+        ctx.fillStyle = '#1E293B';
+        ctx.font = 'bold 42px "DFKai-SB", "BiauKai", "Noto Serif TC", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const chars = text.split('');
+        chars.forEach((ch, ci) => {
+          const cy = 46 + ci * 46;
+          ctx.fillText(ch, px + pw / 2, cy);
+        });
+      });
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    /**
+     * 北端 2F 女兒牆金色題字：「三姓溪畔」「弦歌悠揚」「大庄國小」「我心嚮往」（依 S__92708877_0）
+     */
+    function createNorthStairMottoTexture() {
+      const W = 1024;
+      const H = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#E8E6DF';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#4B6F44';
+      ctx.fillRect(0, 0, W, 14);
+
+      const phrases = ['我心嚮往', '大庄國小', '弦歌悠揚', '三姓溪畔'];
+      const slotW = W / phrases.length;
+      ctx.font = 'bold 46px "DFKai-SB", "BiauKai", "Noto Serif TC", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      phrases.forEach((p, idx) => {
+        const cx = idx * slotW + slotW / 2;
+        p.split('').forEach((ch, ci) => {
+          const cy = 54 + ci * 50;
+          ctx.fillStyle = 'rgba(0,0,0,0.28)';
+          ctx.fillText(ch, cx + 2, cy + 2);
+          ctx.fillStyle = '#9C7E32';
+          ctx.fillText(ch, cx, cy);
+        });
+      });
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    /**
+     * 樓梯間拱形採光窗紋理（依 S__92708877_0 / S__92708879_0）
+     */
+    function createArchedWindowTexture() {
+      const W = 256;
+      const H = 384;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#E6E4DC';
+      ctx.fillRect(0, 0, W, H);
+
+      // 拱形發光玻璃輪廓
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(W / 2, W / 2, W * 0.42, Math.PI, 0, false);
+      ctx.lineTo(W * 0.92, H * 0.94);
+      ctx.lineTo(W * 0.08, H * 0.94);
+      ctx.closePath();
+      ctx.fillStyle = '#F8FAFC';
+      ctx.fill();
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.stroke();
+
+      // 窗格線（弧形放射＋十字窗櫺）
+      ctx.clip();
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(W / 2, 0);
+      ctx.lineTo(W / 2, H);
+      ctx.moveTo(0, W / 2);
+      ctx.lineTo(W, W / 2);
+      ctx.moveTo(0, H * 0.72);
+      ctx.lineTo(W, H * 0.72);
+      ctx.moveTo(W / 2, W / 2);
+      ctx.lineTo(W * 0.15, 0);
+      ctx.moveTo(W / 2, W / 2);
+      ctx.lineTo(W * 0.85, 0);
+      ctx.stroke();
+      ctx.restore();
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    /**
+     * 南側轉角 2F/3F 儲藏室門與灰磁磚三色橫帶牆面（依 S__92708878_0 / S__92708879_0）
+     */
+    function createSouthCornerDoorWallTexture(isEast = true) {
+      const W = 1024;
+      const H = 1024;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      // 上半米白牆面
+      ctx.fillStyle = '#E6E4DC';
+      ctx.fillRect(0, 0, W, H);
+
+      // 下方灰磁磚半牆（高約 1.25m）
+      const tileTopY = H * 0.68;
+      ctx.fillStyle = '#7D848A';
+      ctx.fillRect(0, tileTopY, W, H - tileTopY);
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 2;
+      for (let x = 0; x < W; x += 18) {
+        ctx.beginPath();
+        ctx.moveTo(x, tileTopY);
+        ctx.lineTo(x, H);
+        ctx.stroke();
+      }
+      for (let y = tileTopY; y < H; y += 18) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+      }
+
+      // 磁磚上方黑／黃／淺藍三色裝飾橫帶
+      ctx.fillStyle = '#18181B';
+      ctx.fillRect(0, tileTopY - 90, W, 90);
+      ctx.fillStyle = '#EAB308';
+      ctx.fillRect(0, tileTopY - 128, W, 28);
+      ctx.fillStyle = '#7DD3FC';
+      ctx.fillRect(0, tileTopY - 166, W, 28);
+
+      // 門扇位置：靠看台側保留灰磁磚彩帶與 EXIT，門扇緊鄰看台內側（isEast: rotation.y=PI => 靠右為看台側）
+      const doorW = W * 0.22;
+      const doorX = isEast ? W * 0.44 : W * 0.34;
+      const doorY = H * 0.44;
+      const doorH = H - doorY;
+      ctx.fillStyle = '#EAE6DC';
+      ctx.fillRect(doorX, doorY, doorW, doorH);
+      ctx.strokeStyle = '#94A3B8';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(doorX, doorY, doorW, doorH);
+      ctx.fillStyle = '#64748B';
+      ctx.beginPath();
+      ctx.arc(doorX + (isEast ? 26 : doorW - 26), doorY + doorH * 0.52, 8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 門旁「六年戊班」白牌
+      const signX = isEast ? doorX - 88 : doorX + doorW + 16;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(signX, doorY + 40, 72, 42);
+      ctx.strokeStyle = '#94A3B8';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(signX, doorY + 40, 72, 42);
+      ctx.fillStyle = '#334155';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('六年戊班', signX + 36, doorY + 66);
+
+      // 紅色警鈴（門上方）
+      ctx.fillStyle = '#DC2626';
+      ctx.beginPath();
+      ctx.arc(doorX + (isEast ? -18 : doorW + 18), doorY - 30, 12, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 綠色發光「緊急出口 EXIT」燈箱
+      const exitX = isEast ? doorX + doorW + 18 : doorX - 114;
+      const exitY = tileTopY + 8;
+      ctx.fillStyle = '#16A34A';
+      ctx.fillRect(exitX, exitY, 96, 44);
+      ctx.strokeStyle = '#DCFCE7';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(exitX, exitY, 96, 44);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 18px sans-serif';
+      ctx.fillText(isEast ? '← EXIT' : 'EXIT →', exitX + 48, exitY + 28);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    /**
+     * 外牆採光方格窗＋藍灰窗簾紋理
+     */
+    function createWindowWallTexture(hasUpperCurtains = true) {
+      const W = 1024;
+      const H = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      // 窗外明亮日光底色
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+      skyGrad.addColorStop(0, '#F8FAFC');
+      skyGrad.addColorStop(1, '#CBD5E1');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // 白色方格窗框（依 S__92708872：上方採光方格＋下方長窗格＋單側收束藍灰窗簾）
+      ctx.strokeStyle = '#F1F5F9';
+      ctx.lineWidth = 10;
+      const cols = 10;
+      for (let c = 0; c <= cols; c++) {
+        const x = (c / cols) * W;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, H);
+        ctx.stroke();
+      }
+      [0, 0.34, 0.68, 1.0].forEach((r) => {
+        const y = r * H;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+      });
+
+      // 藍灰色收束窗簾（每跨約 1~2 組收束於窗緣，保留大面積自然採光）
+      if (hasUpperCurtains) {
+        const curtainRanges = [
+          [0.44, 0.54],
+          [0.91, 0.99]
+        ];
+        curtainRanges.forEach(([s, e]) => {
+          const sx = s * W;
+          const sw = (e - s) * W;
+          const grad = ctx.createLinearGradient(sx, 0, sx + sw, 0);
+          for (let k = 0; k <= 6; k++) {
+            grad.addColorStop(k / 6, k % 2 === 0 ? '#55637E' : '#7483A0');
+          }
+          ctx.fillStyle = grad;
+          ctx.fillRect(sx, 0, sw, H);
+        });
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.repeat.set(5, 1);
+      return tex;
+    }
+
+    /**
+     * 氣樓百葉採光高窗紋理
+     */
+    function createClerestoryLouverTexture() {
+      const W = 512;
+      const H = 128;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#F1F5F9';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = '#64748B';
+      for (let x = 0; x < W; x += 24) {
+        ctx.fillRect(x, 0, 4, H);
+      }
+      for (let y = 16; y < H; y += 22) {
+        ctx.fillRect(0, y, W, 3);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.repeat.set(5, 1);
+      return tex;
+    }
+
+    /**
+     * 輕鋼架礦纖天花板格紋理
+     */
+    function createAcousticCeilingTexture() {
+      const S = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = S;
+      canvas.height = S;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#C9CFD6';
+      ctx.fillRect(0, 0, S, S);
+
+      ctx.strokeStyle = 'rgba(100, 116, 139, 0.35)';
+      ctx.lineWidth = 2;
+      const step = 64;
+      for (let i = 0; i <= S; i += step) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i, S);
+        ctx.moveTo(0, i);
+        ctx.lineTo(S, i);
+        ctx.stroke();
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(6, 6);
+      return tex;
+    }
+
+    /**
+     * 「健康微笑 從齒開始」藍色宣導帆布
+     */
+    function createDentalBannerTexture() {
+      const W = 512;
+      const H = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#60A5FA';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#1E3A8A';
+      ctx.font = 'bold 46px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('健康微笑 從齒開始', W / 2, 74);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(W / 2 + 80, 165, 52, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#3B82F6';
+      ctx.beginPath();
+      ctx.arc(W / 2 - 90, 175, 42, 0, Math.PI * 2);
+      ctx.fill();
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    /**
+     * 北側（舞台側）樓梯間北牆紋理：發光綠「出口 →」燈箱、開關面板與兩個方型檢修蓋（依 S__92708923_0）
+     */
+    function createNorthExitWallTexture(isEast = true) {
+      const W = 512;
+      const H = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#E6E4DC';
+      ctx.fillRect(0, 0, W, H);
+
+      // 底部灰踢腳線
+      ctx.fillStyle = '#8C969C';
+      ctx.fillRect(0, H - 24, W, 24);
+
+      // 靠門側 / 靠牆側排版（facing South: isEast 時靠左為走廊入口，靠右為樓梯）
+      const cx = isEast ? W * 0.34 : W * 0.66;
+      const exitY = H * 0.72;
+
+      // 綠色發光「出口 →」緊急出口燈箱
+      ctx.fillStyle = '#16A34A';
+      ctx.fillRect(cx - 48, exitY, 96, 40);
+      ctx.strokeStyle = '#DCFCE7';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(cx - 48, exitY, 96, 40);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 20px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(isEast ? '出口 →' : '← 出口', cx, exitY + 21);
+
+      // 燈箱上方照明開關面板
+      ctx.fillStyle = '#F8FAFC';
+      ctx.fillRect(cx - 12, exitY - 64, 24, 24);
+      ctx.strokeStyle = '#94A3B8';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(cx - 12, exitY - 64, 24, 24);
+
+      // 兩塊方形金屬／灰水泥牆面檢修蓋
+      const panelStartX = isEast ? cx + 64 : cx - 188;
+      [0, 68].forEach((dx) => {
+        ctx.fillStyle = '#94A3B8';
+        ctx.fillRect(panelStartX + dx, exitY + 4, 54, 54);
+        ctx.strokeStyle = '#64748B';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(panelStartX + dx, exitY + 4, 54, 54);
+      });
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    /**
+     * 柱面「Third floor / 三樓」指引標示貼紙（依 S__92708923_0）
+     */
+    function createThirdFloorSignTexture() {
+      const W = 256;
+      const H = 128;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#F8FAFC';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#9333EA';
+      ctx.fillRect(0, H - 30, W, 30);
+      ctx.fillStyle = '#60A5FA';
+      ctx.fillRect(10, 14, W - 20, H - 52);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 30px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Third floor', W / 2, 46);
+      ctx.font = 'bold 26px "Noto Sans TC", sans-serif';
+      ctx.fillText('三樓', W / 2, H - 15);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    /**
+     * 上層半平台兩格對開採光窗紋理（依 S__92708923_0 右上）
+     */
+    function createUpperLandingWindowTexture() {
+      const W = 256;
+      const H = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#1E293B';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 14;
+      ctx.strokeRect(7, 7, W - 14, H - 14);
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(W / 2, 0);
+      ctx.lineTo(W / 2, H);
+      ctx.moveTo(0, H * 0.42);
+      ctx.lineTo(W, H * 0.42);
+      ctx.stroke();
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // =========================================================================
+    // 4. 程式化建構真實大庄國小體育館模型
+    // =========================================================================
+
+    function buildGymnasium() {
+      pickableGroup = new THREE.Group();
+      floor23Group = new THREE.Group();
+      roofGroup = new THREE.Group();
+
+      const {
+        courtW,
+        courtL,
+        innerX,
+        walkwayW,
+        southWalkwayW,
+        floor2Y,
+        parapetTopY,
+        railingTopY,
+        northWallZ,
+        southParapetZ,
+        colZs,
+        stage,
+        sideStands,
+        southStands,
+        ceiling
+      } = GYM_CONFIG;
+
+      // 共用實景 PBR 材質
+      const matCreamWall = new THREE.MeshStandardMaterial({ color: '#E6E4DC', roughness: 0.85, side: THREE.FrontSide });
+      const matCreamSolid = new THREE.MeshStandardMaterial({ color: '#E6E4DC', roughness: 0.85 });
+      const matFascia = new THREE.MeshStandardMaterial({ color: '#E8E6DF', roughness: 0.78 });
+      const matOliveGreen = new THREE.MeshStandardMaterial({ color: '#587F46', roughness: 0.36, metalness: 0.08 });
+      const matStepBlock = new THREE.MeshStandardMaterial({ color: '#648F52', roughness: 0.34, metalness: 0.06 });
+      const matConcreteEdge = new THREE.MeshStandardMaterial({ color: '#A3ABA0', roughness: 0.78 });
+      const matBaseboard = new THREE.MeshStandardMaterial({ color: '#8C969C', roughness: 0.74 });
+      const matOrangeGuard = new THREE.MeshStandardMaterial({ color: '#EA580C', roughness: 0.42 });
+      const matStainless = new THREE.MeshStandardMaterial({ color: '#D1D5DB', metalness: 0.78, roughness: 0.28 });
+      const matDarkMetal = new THREE.MeshStandardMaterial({ color: '#1E293B', metalness: 0.65, roughness: 0.38 });
+      const matTerrazzo = new THREE.MeshStandardMaterial({ map: createTerrazzoTexture(), roughness: 0.62 });
+      const matWindowStrip = new THREE.MeshStandardMaterial({ map: createWindowWallTexture(true), roughness: 0.45, side: THREE.FrontSide });
+      const matBrightDoor = new THREE.MeshStandardMaterial({ color: '#F8FAFC', emissive: '#E2E8F0', emissiveIntensity: 0.45 });
+      const matWoodDoor = new THREE.MeshStandardMaterial({ color: '#6B3E26', roughness: 0.68 });
+      const matWoodRail = new THREE.MeshStandardMaterial({ color: '#5C331E', roughness: 0.44 });
+      const matACWhite = new THREE.MeshStandardMaterial({ color: '#ECEBE4', roughness: 0.48 });
+      const matACGrille = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.75 });
+      const matMatBlue = new THREE.MeshStandardMaterial({ color: '#1D4ED8', roughness: 0.65 });
+      const matChairBlue = new THREE.MeshStandardMaterial({ color: '#2563EB', roughness: 0.55 });
+      const matGreySoffit = new THREE.MeshStandardMaterial({ color: '#7D878E', roughness: 0.75 });
+      const matCeilingTile = new THREE.MeshStandardMaterial({ map: createAcousticCeilingTexture(), roughness: 0.82, side: THREE.FrontSide });
+      const matClerestory = new THREE.MeshStandardMaterial({
+        map: createClerestoryLouverTexture(),
+        emissive: '#E2E8F0',
+        emissiveMap: createClerestoryLouverTexture(),
+        emissiveIntensity: 0.42,
+        roughness: 0.4
+      });
+
+      // -----------------------------------------------------------------------
+      // A. 一樓地面：1F 圍牆內磨石子周邊地坪 ＋ 中央 19×32m 綜合楓木運動場
+      // -----------------------------------------------------------------------
+      const floor1FW = WALL_1F_X * 2;
+      const floor1FL = WALL_1F_SOUTH_Z - northWallZ;
+      const floor1FCenterZ = (northWallZ + WALL_1F_SOUTH_Z) / 2;
+
+      addBox(pickableGroup, '一樓磨石子周邊地坪', floor1FW, 0.2, floor1FL, 0, -0.11, floor1FCenterZ, matTerrazzo, false, true);
+
+      // 兩側樓梯間底下延伸地坪（歸屬 floor23Group，切換「僅看 1F 球場」時同步隱藏不露白邊）
+      const sideCornerFloorW = OUTER_X - WALL_1F_X;
+      const totalL = OUTER_SOUTH_Z - northWallZ;
+      const totalCenterZ = (northWallZ + OUTER_SOUTH_Z) / 2;
+      [-1, 1].forEach((xSign) => {
+        addBox(floor23Group, '樓梯間 1F 延伸地坪', sideCornerFloorW, 0.2, totalL, xSign * (WALL_1F_X + sideCornerFloorW / 2), -0.11, totalCenterZ, matTerrazzo, false, true);
+      });
+      addBox(floor23Group, '南側看台下方延伸地坪', floor1FW, 0.2, OUTER_SOUTH_Z - WALL_1F_SOUTH_Z, 0, -0.11, (WALL_1F_SOUTH_Z + OUTER_SOUTH_Z) / 2, matTerrazzo, false, true);
+
+      const matCourt = new THREE.MeshStandardMaterial({
+        map: createMultiSportCourtTexture(),
+        roughness: 0.34,
+        metalness: 0.06
+      });
+      addBox(pickableGroup, '一樓綜合楓木球場', courtW, 0.04, courtL, 0, 0.01, 0, matCourt, false, true);
+
+      // -----------------------------------------------------------------------
+      // B. 一樓北端舞台（依大庄國小 71 屆校慶實景照片）
+      // -----------------------------------------------------------------------
+      const stageGroup = new THREE.Group();
+      stageGroup.name = '大庄國小校慶舞台';
+
+      const matStageApron = new THREE.MeshStandardMaterial({ color: '#B7BBB0', roughness: 0.80 });
+      const matStageDeck = new THREE.MeshStandardMaterial({ color: '#C48A45', roughness: 0.45 });
+      const matStageWall = new THREE.MeshStandardMaterial({ color: '#EFE5D5', roughness: 0.82 });
+      const matYellowStripe = new THREE.MeshStandardMaterial({ color: '#FACC15', roughness: 0.48 });
+
+      const matValance = new THREE.MeshStandardMaterial({ map: createBurgundyCurtainTexture(12, true), roughness: 0.72 });
+      const matSideCurtain = new THREE.MeshStandardMaterial({ map: createBurgundyCurtainTexture(4, true), roughness: 0.72 });
+      const matInnerCurtain = new THREE.MeshStandardMaterial({ map: createBurgundyCurtainTexture(5, false), roughness: 0.75 });
+      const matBanner = new THREE.MeshStandardMaterial({ map: createSchoolBannerTexture(), roughness: 0.5 });
+      const matFlagPortrait = new THREE.MeshStandardMaterial({
+        map: createFlagAndPortraitTexture(),
+        transparent: true,
+        roughness: 0.6
+      });
+
+      // 舞台水泥基座與木質台面
+      addBox(stageGroup, '舞台水泥基座', stage.width, stage.height - 0.06, stage.depth, 0, (stage.height - 0.06) / 2, stage.zCenter, matStageApron);
+      addBox(stageGroup, '舞台木質台面', stage.width + 0.06, 0.06, stage.depth + 0.06, 0, stage.height - 0.03, stage.zCenter, matStageDeck);
+
+      // 舞台左側（-X）橫向登台斜坡道（依 IMG_3799：沿舞台前緣向左下斜）
+      const rampRunX = 1.85;
+      const rampDepthZ = 1.45;
+      const rampGeo = new THREE.BoxGeometry(rampRunX, stage.height, rampDepthZ);
+      const rPos = rampGeo.attributes.position;
+      for (let i = 0; i < rPos.count; i++) {
+        if (rPos.getY(i) > 0 && rPos.getX(i) < 0) {
+          rPos.setY(i, -stage.height / 2 + 0.03);
+        }
+      }
+      rampGeo.computeVertexNormals();
+      const rampMesh = new THREE.Mesh(rampGeo, matStageApron);
+      rampMesh.name = '舞台左側橫向斜坡道';
+      rampMesh.position.set(-stage.width / 2 - rampRunX / 2, stage.height / 2, stage.frontZ - rampDepthZ / 2);
+      rampMesh.castShadow = true;
+      rampMesh.receiveShadow = true;
+      stageGroup.add(rampMesh);
+
+      // 斜坡前緣黃色安全警示線
+      const rampAngle = Math.atan2(stage.height, rampRunX);
+      const rampLen = Math.hypot(stage.height, rampRunX);
+      const rampSlopeLine = new THREE.Mesh(new THREE.BoxGeometry(rampLen, 0.05, 0.07), matYellowStripe);
+      rampSlopeLine.position.set(-stage.width / 2 - rampRunX / 2, stage.height / 2 + 0.01, stage.frontZ + 0.02);
+      rampSlopeLine.rotation.z = rampAngle;
+      stageGroup.add(rampSlopeLine);
+      addBox(stageGroup, '舞台斜坡轉角黃線', 0.06, stage.height, 0.06, -stage.width / 2 - 0.02, stage.height / 2, stage.frontZ + 0.02, matYellowStripe);
+      // 舞台斜坡垂直橘色防撞護條＋舞台前緣銀色收邊（依 S__92708877_0）
+      addBox(stageGroup, '舞台斜坡橘色防撞護角', 0.05, stage.height - 0.08, 0.05, -stage.width / 2 - rampRunX + 0.02, (stage.height - 0.08) / 2, stage.frontZ + 0.02, matOrangeGuard, false, false);
+      addBox(stageGroup, '舞台木面銀色金屬壓條', stage.width + 0.08, 0.04, 0.08, 0, stage.height - 0.01, stage.frontZ + 0.03, matStainless, false, false);
+
+      // 舞台背牆與左右米白側牆柱（延伸至低天花板 8.0m）
+      const stageBackZ = stage.zCenter - stage.depth / 2 + 0.35;
+      const stageWallTopY = ceiling.tier1Y;
+      addBox(stageGroup, '舞台米白背牆', stage.width - 0.4, stageWallTopY - stage.height, 0.25, 0, stage.height + (stageWallTopY - stage.height) / 2, stageBackZ, matStageWall);
+      addBox(stageGroup, '舞台左側牆柱', 1.25, stageWallTopY, stage.depth, -stage.width / 2 + 0.62, stageWallTopY / 2, stage.zCenter, matStageWall);
+      addBox(stageGroup, '舞台右側牆柱', 1.25, stageWallTopY, stage.depth, stage.width / 2 - 0.62, stageWallTopY / 2, stage.zCenter, matStageWall);
+
+      // 國旗與國父遺像
+      const flagPlane = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 1.72), matFlagPortrait);
+      flagPlane.name = '國旗與國父遺像';
+      flagPlane.position.set(0, stage.height + 2.25, stageBackZ + 0.14);
+      stageGroup.add(flagPlane);
+
+      // 上帷幕與「大庄國小71屆校慶」紅布條（依 IMG_3799 懸於上帷幕金色流蘇正下方）
+      const curtainFrontZ = stage.frontZ - 0.35;
+      addBox(stageGroup, '舞台酒紅上帷幕', stage.width - 0.6, 1.05, 0.2, 0, 5.85, curtainFrontZ, matValance);
+      const bannerMesh = new THREE.Mesh(new THREE.PlaneGeometry(9.4, 0.78), matBanner);
+      bannerMesh.name = '大庄國小71屆校慶紅布條';
+      bannerMesh.position.set(0, 4.92, curtainFrontZ + 0.12);
+      stageGroup.add(bannerMesh);
+
+      // 外層與內層酒紅色布幕
+      [-1, 1].forEach((side) => {
+        addBox(stageGroup, '舞台外層酒紅側幕', 1.55, 4.35, 0.24, side * (stage.width / 2 - 1.95), stage.height + 2.175, curtainFrontZ - 0.08, matSideCurtain);
+        addBox(stageGroup, '舞台內層酒紅垂幕', 2.45, 4.35, 0.16, side * 3.45, stage.height + 2.175, stageBackZ + 1.15, matInnerCurtain);
+      });
+
+      // 舞台設備：左側鋼琴＋爵士鼓；右側木演講台＋白設備櫃
+      const matPianoBlack = new THREE.MeshStandardMaterial({ color: '#18181B', roughness: 0.28, metalness: 0.2 });
+      const matDrumSilver = new THREE.MeshStandardMaterial({ color: '#E2E8F0', roughness: 0.3, metalness: 0.75 });
+      const matWoodPodium = new THREE.MeshStandardMaterial({ color: '#85583F', roughness: 0.55 });
+      const matCabinetWhite = new THREE.MeshStandardMaterial({ color: '#F1F5F9', roughness: 0.45 });
+
+      const pianoX = -4.1, pianoZ = stage.zCenter + 0.55;
+      addBox(stageGroup, '舞台直立鋼琴', 1.48, 1.18, 0.62, pianoX, stage.height + 0.59, pianoZ, matPianoBlack);
+      addBox(stageGroup, '鋼琴琴鍵台', 1.44, 0.14, 0.24, pianoX, stage.height + 0.72, pianoZ + 0.36, matPianoBlack);
+      addBox(stageGroup, '鋼琴琴椅', 0.72, 0.48, 0.34, pianoX, stage.height + 0.24, pianoZ + 0.72, matPianoBlack);
+
+      const drumX = -2.4, drumZ = stage.zCenter + 0.65;
+      const bassDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.44, 20), matPianoBlack);
+      bassDrum.rotation.x = Math.PI / 2;
+      bassDrum.position.set(drumX, stage.height + 0.34, drumZ);
+      stageGroup.add(bassDrum);
+      [[-0.36, 0.62, 0.18], [0.36, 0.58, 0.2], [0.0, 0.72, 0.15]].forEach(([dx, dy, r]) => {
+        const tom = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.16, 16), matDrumSilver);
+        tom.position.set(drumX + dx, stage.height + dy, drumZ - 0.05);
+        stageGroup.add(tom);
+      });
+
+      const podiumX = 4.35, podiumZ = stage.zCenter + 0.85;
+      addBox(stageGroup, '舞台演講台', 0.78, 1.12, 0.62, podiumX, stage.height + 0.56, podiumZ, matWoodPodium);
+      addBox(stageGroup, '演講台頂板', 0.88, 0.08, 0.72, podiumX, stage.height + 1.14, podiumZ, matWoodPodium);
+      addBox(stageGroup, '舞台右側設備櫃', 0.72, 0.96, 0.58, podiumX - 1.05, stage.height + 0.48, podiumZ - 0.15, matCabinetWhite);
+
+      // 舞台左右 1F 側邊走廊木桌（依 IMG_3799）
+      addBox(stageGroup, '1F 西側舞台旁木桌', 1.4, 0.74, 0.72, -stage.width / 2 - 1.5, 0.37, stage.frontZ - 2.6, matWoodPodium);
+      addBox(stageGroup, '1F 東側舞台旁木桌', 1.9, 0.74, 0.72, stage.width / 2 + 1.15, 0.37, stage.frontZ - 0.8, matWoodPodium);
+
+      pickableGroup.add(stageGroup);
+
+      // -----------------------------------------------------------------------
+      // C. 一樓內縮外牆、方格採光窗、立式冷氣、壁掛籃球架與運動器材
+      // -----------------------------------------------------------------------
+      const wall1FH = 3.55;
+      const wall1FNorthZ = -13.95; // 1F 西／東內縮牆止於舞台側樓梯口南緣（-13.95m），保留完整 1F→半平台→2F 樓梯視野（依 S__92708877_0）
+      const side1FLen = southParapetZ - wall1FNorthZ;
+      const side1FCenterZ = (wall1FNorthZ + southParapetZ) / 2;
+
+      // 1F 西牆（朝東 +X）與東牆（朝西 -X）— 採 FrontSide 朝內，鳥瞰無遮擋
+      addInwardPlane(pickableGroup, '1F 西側內縮牆面', side1FLen, wall1FH, -WALL_1F_X, wall1FH / 2, side1FCenterZ, 0, Math.PI / 2, matCreamWall);
+      addInwardPlane(pickableGroup, '1F 東側內縮牆面', side1FLen, wall1FH, WALL_1F_X, wall1FH / 2, side1FCenterZ, 0, -Math.PI / 2, matCreamWall);
+      // 1F 高窗帶（距地 2.25m ~ 3.35m）
+      addInwardPlane(pickableGroup, '1F 西側高窗帶', side1FLen - 2.2, 1.05, -WALL_1F_X + 0.02, 2.75, side1FCenterZ, 0, Math.PI / 2, matWindowStrip, false);
+      addInwardPlane(pickableGroup, '1F 東側高窗帶', side1FLen - 2.2, 1.05, WALL_1F_X - 0.02, 2.75, side1FCenterZ, 0, -Math.PI / 2, matWindowStrip, false);
+
+      // 1F 南側外牆（朝北 -Z）
+      addInwardPlane(pickableGroup, '1F 南側牆面', WALL_1F_X * 2, wall1FH, 0, wall1FH / 2, WALL_1F_SOUTH_Z, 0, Math.PI, matCreamWall);
+      // 1F 北側牆面（舞台後方與兩側通道，朝南 +Z）
+      addInwardPlane(pickableGroup, '1F 北側牆面', OUTER_X * 2, ceiling.tier1Y, 0, ceiling.tier1Y / 2, northWallZ, 0, 0, matCreamWall);
+
+      // 1F 出口門扇（南牆兩側、東牆中段、北側舞台兩旁亮口門扇）
+      [-5.2, 5.2].forEach((dx) => {
+        addBox(pickableGroup, '1F 南側木門', 1.5, 2.15, 0.08, dx, 1.075, WALL_1F_SOUTH_Z - 0.05, matWoodDoor);
+      });
+      addBox(pickableGroup, '1F 東側雙開鋁門', 1.65, 2.15, 0.08, WALL_1F_X - 0.05, 1.075, 2.49, matStainless);
+      [-9.2, 9.2].forEach((dx) => {
+        addBox(pickableGroup, '1F 北側側廊亮口門', 1.35, 2.25, 0.08, dx, 1.125, northWallZ + 0.06, matBrightDoor, false, false);
+        addBox(pickableGroup, '北側側廊灰踢腳', 2.4, 0.95, 0.06, dx, 0.475, northWallZ + 0.03, matBaseboard, false, false);
+      });
+
+      // 1F 兩側舞台旁樓梯口門柱、防撞護條與半透明收束白色紗簾（依 S__92708877_0 / IMG_3799）
+      const matSheerCurtain = new THREE.MeshStandardMaterial({ color: '#F8FAFC', transparent: true, opacity: 0.45, roughness: 0.6, side: THREE.DoubleSide });
+      [-1, 1].forEach((xSign) => {
+        addBox(pickableGroup, '1F 樓梯口門柱', 0.42, wall1FH, 0.48, xSign * (WALL_1F_X - 0.18), wall1FH / 2, wall1FNorthZ, matCreamSolid);
+        addBox(pickableGroup, '1F 樓梯口白色紗簾', 0.05, 3.05, 0.56, xSign * (WALL_1F_X - 0.08), 1.525, wall1FNorthZ - 0.52, matSheerCurtain, false, false);
+        addBox(pickableGroup, '1F 樓梯柱橘色護條', 0.045, 1.55, 0.045, xSign * (WALL_1F_X - 0.02), 0.85, wall1FNorthZ - 0.22, matOrangeGuard, false, false);
+      });
+
+      // 1F 西／東側壁柱（貼牆支撐 2F 懸挑樑）
+      [-1, 1].forEach((xSign) => {
+        colZs.forEach((cz) => {
+          addBox(pickableGroup, '1F 靠牆結構壁柱', 0.42, wall1FH, 0.56, xSign * (WALL_1F_X - 0.18), wall1FH / 2, cz, matCreamSolid);
+        });
+      });
+
+      // 6 台白色箱型立式冷氣（西牆 3 台、東牆 3 台，依跨距對齊）
+      const buildStandingAC = (x, y, z, facingSign) => {
+        const acGroup = new THREE.Group();
+        acGroup.name = '箱型立式冷氣';
+        addBox(acGroup, '冷氣主體', 0.62, 1.88, 1.05, 0, 0.94, 0, matACWhite);
+        addBox(acGroup, '冷氣出風百葉', 0.04, 0.42, 0.92, facingSign * 0.31, 1.56, 0, matACGrille);
+        addBox(acGroup, '冷氣進風濾網', 0.04, 0.58, 0.92, facingSign * 0.31, 0.46, 0, matACGrille);
+        acGroup.position.set(x, y, z);
+        return acGroup;
+      };
+      [-9.96, 0.0, 9.96].forEach((az) => {
+        pickableGroup.add(buildStandingAC(-WALL_1F_X + 0.36, 0, az, 1));
+        pickableGroup.add(buildStandingAC(WALL_1F_X - 0.36, 0, az, -1));
+      });
+
+      // 4 座壁掛式練習籃球架（東西兩側 2F 女兒牆各 2 座，依 IMG_3790/3791）
+      const matBackboard = new THREE.MeshStandardMaterial({ color: '#F8FAFC', roughness: 0.25 });
+      const matRim = new THREE.MeshStandardMaterial({ color: '#EA580C', roughness: 0.4, metalness: 0.3 });
+      const buildWallHoop = (x, z, facingSign) => {
+        const hoop = new THREE.Group();
+        hoop.name = '壁掛式籃球架';
+        // 支撐鐵臂
+        addBox(hoop, '籃架支臂', 0.36, 0.12, 0.65, -facingSign * 0.18, 3.35, 0, matDarkMetal);
+        // 白色籃板＋黑框＋紅方框
+        addBox(hoop, '籃球板', 0.06, 1.08, 1.56, 0, 3.55, 0, matBackboard);
+        addBox(hoop, '籃板黑框邊', 0.07, 1.12, 0.06, 0, 3.55, -0.78, matDarkMetal);
+        addBox(hoop, '籃板黑框邊', 0.07, 1.12, 0.06, 0, 3.55, 0.78, matDarkMetal);
+        addBox(hoop, '籃板紅框', 0.07, 0.46, 0.60, facingSign * 0.01, 3.35, 0, matRim);
+        // 橘色籃框與籃網
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.025, 10, 24), matRim);
+        rim.rotation.x = Math.PI / 2;
+        rim.position.set(facingSign * 0.34, 3.05, 0);
+        hoop.add(rim);
+        const net = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.23, 0.14, 0.42, 12, 1, true),
+          new THREE.MeshStandardMaterial({ color: '#F8FAFC', wireframe: true, transparent: true, opacity: 0.75 })
+        );
+        net.position.set(facingSign * 0.34, 2.83, 0);
+        hoop.add(net);
+
+        hoop.position.set(x, 0, z);
+        floor23Group.add(hoop);
+      };
+      [-4.98, 4.98].forEach((hz) => {
+        buildWallHoop(-innerX + 0.42, hz, 1);
+        buildWallHoop(innerX - 0.42, hz, -1);
+      });
+
+      // 2 座大型移動式弧形柱籃球架（停放於西南角球場邊，依 IMG_3796/3790）
+      const buildPortableHoop = (x, z) => {
+        const ph = new THREE.Group();
+        ph.name = '移動式籃球架';
+        const matPole = new THREE.MeshStandardMaterial({ color: '#64748B', metalness: 0.55, roughness: 0.4 });
+        addBox(ph, '籃架配重底座', 1.45, 0.42, 1.05, -0.8, 0.21, 0, matMatBlue);
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 2.85, 14), matPole);
+        pole.position.set(-0.25, 1.65, 0);
+        pole.rotation.z = -0.32;
+        ph.add(pole);
+        addBox(ph, '籃板', 0.06, 1.05, 1.65, 0.35, 3.25, 0, matBackboard);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.025, 10, 24), matRim);
+        rim.rotation.x = Math.PI / 2;
+        rim.position.set(0.68, 2.95, 0);
+        ph.add(rim);
+        ph.position.set(x, 0, z);
+        pickableGroup.add(ph);
+      };
+      buildPortableHoop(-9.0, 14.3);
+      buildPortableHoop(-9.0, 15.5);
+
+      // 藍色體操軟墊、跳箱（02/03/04）、靠牆藍椅、牙齒宣導布條、紅小球門
+      // 1. 西側靠牆藍墊＋跳箱＋宣導海報
+      addBox(pickableGroup, '西側藍色折疊軟墊', 0.95, 1.15, 3.6, -WALL_1F_X + 0.55, 0.575, 4.98, matMatBlue);
+      addBox(pickableGroup, '綠色跳箱 02', 0.82, 0.38, 0.92, -WALL_1F_X + 0.5, 0.92, 2.0, new THREE.MeshStandardMaterial({ color: '#16A34A', roughness: 0.6 }));
+      addBox(pickableGroup, '紅色跳箱 03', 0.82, 0.38, 0.92, -WALL_1F_X + 0.5, 0.54, 2.0, new THREE.MeshStandardMaterial({ color: '#DC2626', roughness: 0.6 }));
+      addBox(pickableGroup, '黑色跳箱 04', 0.82, 0.38, 0.92, -WALL_1F_X + 0.5, 0.19, 2.0, matDarkMetal);
+      const dentalMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.4, 1.35),
+        new THREE.MeshStandardMaterial({ map: createDentalBannerTexture(), roughness: 0.55 })
+      );
+      dentalMesh.position.set(-WALL_1F_X + 0.04, 1.05, -12.65);
+      dentalMesh.rotation.y = Math.PI / 2;
+      pickableGroup.add(dentalMesh);
+
+      // 2. 南牆下方中央藍色體操軟墊
+      addBox(pickableGroup, '南側中央藍色大軟墊', 4.4, 0.95, 0.95, 0, 0.475, WALL_1F_SOUTH_Z - 0.52, matMatBlue);
+
+      // 3. 東側靠牆跳箱＋紅色迷你球門
+      addBox(pickableGroup, '東側綠色跳箱', 0.82, 0.38, 0.92, WALL_1F_X - 0.5, 0.92, 8.2, new THREE.MeshStandardMaterial({ color: '#16A34A', roughness: 0.6 }));
+      addBox(pickableGroup, '東側紅色跳箱', 0.82, 0.38, 0.92, WALL_1F_X - 0.5, 0.54, 8.2, new THREE.MeshStandardMaterial({ color: '#DC2626', roughness: 0.6 }));
+      addBox(pickableGroup, '東側黑色跳箱', 0.82, 0.38, 0.92, WALL_1F_X - 0.5, 0.19, 8.2, matDarkMetal);
+      addBox(pickableGroup, '紅色五人制球門框', 0.72, 1.15, 2.1, WALL_1F_X - 0.45, 0.575, 13.8, new THREE.MeshStandardMaterial({ color: '#DC2626', roughness: 0.4 }));
+
+      // 4. 東西兩側觀眾席靠牆藍椅列
+      [-7.2, -6.4, -5.6, -4.8, -1.6, -0.8, 0.0, 3.8, 4.6].forEach((cz) => {
+        addBox(pickableGroup, '西側靠牆摺疊椅', 0.48, 0.78, 0.48, -WALL_1F_X + 0.32, 0.39, cz, matChairBlue);
+        addBox(pickableGroup, '東側靠牆摺疊椅', 0.48, 0.78, 0.48, WALL_1F_X - 0.32, 0.39, cz, matChairBlue);
+      });
+
+      // -----------------------------------------------------------------------
+      // D. 2F 懸挑陽台女兒牆、不鏽鋼三橫桿護欄、退縮大柱、校訓與書法匾額
+      // -----------------------------------------------------------------------
+      const buildSteelRailing = (parent, x1, z1, x2, z2, baseY = parapetTopY, topY = railingTopY) => {
+        const dx = x2 - x1;
+        const dz = z2 - z1;
+        const len = Math.hypot(dx, dz);
+        if (len < 0.05) return;
+
+        const railGroup = new THREE.Group();
+        railGroup.name = '不鏽鋼管狀護欄';
+        railGroup.position.set((x1 + x2) / 2, baseY, (z1 + z2) / 2);
+        railGroup.rotation.y = Math.atan2(dx, dz);
+
+        const railH = topY - baseY;
+        const topBar = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, len + 0.04, 10), matStainless);
+        topBar.rotation.x = Math.PI / 2;
+        topBar.position.y = railH;
+        railGroup.add(topBar);
+
+        // 依 S__92708872 / S__92708873 實景：除頂部扶手外另有兩道中間橫桿
+        [0.34, 0.67].forEach((ratio) => {
+          const midBar = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, len + 0.04, 8), matStainless);
+          midBar.rotation.x = Math.PI / 2;
+          midBar.position.y = railH * ratio;
+          railGroup.add(midBar);
+        });
+
+        const postCount = Math.max(2, Math.ceil(len / 1.4) + 1);
+        const postGeo = new THREE.CylinderGeometry(0.022, 0.022, railH, 8);
+        for (let i = 0; i < postCount; i++) {
+          const t = i / (postCount - 1) - 0.5;
+          const post = new THREE.Mesh(postGeo, matStainless);
+          post.position.set(0, railH / 2, t * (len - 0.04));
+          railGroup.add(post);
+        }
+
+        parent.add(railGroup);
+      };
+
+      const buildColumnSpotlightRack = (parent, x, y, z, inwardSign) => {
+        const rack = new THREE.Group();
+        rack.name = '柱上黑色投射燈架';
+        rack.position.set(x, y, z);
+        // 黑色角鐵懸臂與橫框
+        addBox(rack, '燈架支臂', 0.72, 0.05, 0.05, inwardSign * 0.36, 0.18, -0.35, matDarkMetal, false, false);
+        addBox(rack, '燈架支臂', 0.72, 0.05, 0.05, inwardSign * 0.36, 0.18, 0.35, matDarkMetal, false, false);
+        addBox(rack, '燈架橫桿', 0.05, 0.05, 0.92, inwardSign * 0.68, 0.18, 0, matDarkMetal, false, false);
+        addBox(rack, '燈架下橫桿', 0.05, 0.05, 0.92, inwardSign * 0.68, -0.12, 0, matDarkMetal, false, false);
+        [-0.36, 0.36].forEach((dz) => {
+          addBox(rack, '燈架立桿', 0.05, 0.34, 0.05, inwardSign * 0.68, 0.03, dz, matDarkMetal, false, false);
+        });
+        // 3 顆圓筒聚光投射燈
+        [[-0.24, 0.05], [0.0, -0.20], [0.24, 0.05]].forEach(([dz, dy]) => {
+          const spot = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.24, 12), matDarkMetal);
+          spot.rotation.z = inwardSign * 0.85;
+          spot.position.set(inwardSign * 0.66, dy, dz);
+          rack.add(spot);
+        });
+        parent.add(rack);
+      };
+
+      const { tiers: sideTiers, riserH: sideRiserH, treadD: sideTreadD } = sideStands;
+      const sideStandsTotalH = sideTiers * sideRiserH; // 1.70m（頂階達 5.70m）
+      const { tiers: southTiers, riserH: southRiserH, treadD: southTreadD } = southStands;
+      const southStandsTotalH = southTiers * southRiserH; // 1.92m（頂階達 5.92m）
+
+      const fasciaBottomY = wall1FH; // 3.55m
+      const fasciaH = parapetTopY - fasciaBottomY; // 0.87m（含 2F 陽台樓板與矮牆）
+      const fasciaCenterY = fasciaBottomY + fasciaH / 2;
+      const sideBalconyLen = southParapetZ - northWallZ; // 貫穿東西兩側直達北端舞台旁
+      const sideBalconyCenterZ = (northWallZ + southParapetZ) / 2;
+
+      const colW = 0.68;
+      const colD = 0.68;
+      const partWallD = 0.42;
+      const colFrontOffset = WALL_1F_X + sideTreadD; // 11.80m（第 1 階寬 80cm 位於結構大柱前方）
+      const colCenterOffset = colFrontOffset + colW / 2; // 12.14m
+
+      // 東西側 2F 綠色平走道（實測淨走道寬 70cm，完全淨空不被大柱阻擋）
+      [-1, 1].forEach((xSign) => {
+        const innerWalkW = walkwayW - 0.22; // 0.70m
+        const walkX = xSign * (innerX + 0.22 + innerWalkW / 2);
+        addBox(floor23Group, `2F ${xSign < 0 ? '西' : '東'}側懸挑樓板與綠色走道`, innerWalkW, 0.26, sideBalconyLen, walkX, floor2Y - 0.13, sideBalconyCenterZ, matOliveGreen);
+        // 內緣米白女兒牆矮牆＋頂端綠色防水壓條
+        addBox(floor23Group, `2F ${xSign < 0 ? '西' : '東'}側陽台女兒牆`, 0.22, fasciaH - 0.08, sideBalconyLen, xSign * (innerX + 0.11), fasciaBottomY + (fasciaH - 0.08) / 2, sideBalconyCenterZ, matFascia);
+        addBox(floor23Group, `2F ${xSign < 0 ? '西' : '東'}側女兒牆綠壓條`, 0.22, 0.08, sideBalconyLen, xSign * (innerX + 0.11), parapetTopY - 0.04, sideBalconyCenterZ, matOliveGreen);
+        // 陽台底面白色懸挑收邊
+        addBox(floor23Group, '2F 陽台底板', innerWalkW, 0.19, sideBalconyLen, walkX, fasciaBottomY + 0.095, sideBalconyCenterZ, matFascia);
+        // 不鏽鋼三橫桿護欄
+        buildSteelRailing(floor23Group, xSign * (innerX + 0.11), northWallZ + 0.2, xSign * (innerX + 0.11), southParapetZ);
+
+        // 4 支獨立結構大柱（柱間淨距 4.30m，坐落於第 1 階後方）
+        const tier1TopY = floor2Y + sideRiserH;
+        const midColH = ceiling.tier1Y - tier1TopY;
+        colZs.slice(1, 5).forEach((cz) => {
+          addBox(floor23Group, '2F/3F 陽台結構大柱', colW, midColH, colD, xSign * colCenterOffset, tier1TopY + midColH / 2, cz, matCreamSolid);
+          [-colD / 2 + 0.02, colD / 2 - 0.02].forEach((dz) => {
+            addBox(floor23Group, '柱角橘色防撞護條', 0.04, 1.38, 0.04, xSign * (colFrontOffset + 0.005), tier1TopY + 0.78, cz + dz, matOrangeGuard, false, false);
+          });
+        });
+
+        // 南北兩端（colZs[0], colZs[5]）為封閉樓梯隔間實牆
+        const partWallW = OUTER_X - colFrontOffset;
+        const partWallCenterX = xSign * (colFrontOffset + partWallW / 2);
+        const endColH = ceiling.tier1Y - floor2Y;
+        [colZs[0], colZs[5]].forEach((ez, idx) => {
+          const isNorthEnd = idx === 0;
+          addBox(floor23Group, isNorthEnd ? '北側樓梯隔間實牆' : '南側樓梯隔間實牆', partWallW, endColH, partWallD, partWallCenterX, floor2Y + endColH / 2, ez, matCreamSolid);
+          [-partWallD / 2 + 0.02, partWallD / 2 - 0.02].forEach((dz) => {
+            addBox(floor23Group, '隔間牆橘色防撞護條', 0.04, 1.35, 0.04, xSign * (colFrontOffset + 0.005), floor2Y + 0.94, ez + dz, matOrangeGuard, false, false);
+          });
+          const faceDir = isNorthEnd ? -1 : 1;
+          addBox(floor23Group, '樓梯牆灰色踢腳線', partWallW, 0.18, 0.02, partWallCenterX, floor2Y + 0.09, ez + faceDir * (partWallD / 2 + 0.01), matBaseboard, false, false);
+        });
+
+        // 北側樓梯隔間牆細節：開關面板、監視器、平面逃生圖與「Third floor 三樓」標示（依 S__92708922_0 / S__92708923_0）
+        const northWallFaceZ = colZs[0] - partWallD / 2 - 0.015;
+        addBox(floor23Group, '樓梯牆照明開關', 0.14, 0.14, 0.02, xSign * (colFrontOffset + 1.05), floor2Y + 1.28, northWallFaceZ, matCreamSolid, false, false);
+        addBox(floor23Group, '走廊平面逃生圖框', 0.03, 0.42, 0.34, xSign * (colFrontOffset - 0.015), floor2Y + 2.75, colZs[0] - 0.04, matWoodDoor, false, false);
+        addBox(floor23Group, '樓梯口監視器支架', 0.24, 0.08, 0.1, xSign * (colFrontOffset - 0.12), floor2Y + 3.25, northWallFaceZ - 0.04, matCreamSolid, false, false);
+        const thirdFloorSign = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.42, 0.21),
+          new THREE.MeshStandardMaterial({ map: createThirdFloorSignTexture(), roughness: 0.55 })
+        );
+        thirdFloorSign.name = 'Third floor 三樓指引貼紙';
+        thirdFloorSign.position.set(xSign * (colFrontOffset + 0.34), floor2Y + 1.55, colZs[0] + partWallD / 2 + 0.02);
+        floor23Group.add(thirdFloorSign);
+
+        // 柱旁懸吊黑色投射燈架
+        [colZs[1], colZs[4]].forEach((cz) => {
+          buildColumnSpotlightRack(floor23Group, xSign * colFrontOffset, ceiling.tier1Y - 0.82, cz, -xSign);
+        });
+
+        // 護欄旁掛扇（每支柱旁一座藍色工業掛扇）
+        colZs.slice(0, 5).forEach((cz) => {
+          const fan = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.12, 16), matChairBlue);
+          fan.rotation.z = Math.PI / 2;
+          fan.position.set(xSign * (innerX + 0.22), parapetTopY + 0.42, cz + 0.45);
+          floor23Group.add(fan);
+        });
+      });
+
+      // 南側 2F 綠色平面走道（實測淨走道寬 1.50m）＋女兒牆＋「感恩 學習 健康」字牌
+      const southInnerWalkD = southWalkwayW - 0.24; // 1.50m
+      const southWalkZ = southParapetZ + 0.24 + southInnerWalkD / 2;
+      addBox(floor23Group, '2F 南側懸挑樓板與綠色走道', WALL_1F_X * 2, 0.26, southInnerWalkD, 0, floor2Y - 0.13, southWalkZ, matOliveGreen);
+      addBox(floor23Group, '2F 南側陽台底板', innerX * 2, 0.19, southInnerWalkD, 0, fasciaBottomY + 0.095, southWalkZ, matFascia);
+      addBox(floor23Group, '2F 南側女兒牆', innerX * 2, fasciaH, 0.24, 0, fasciaCenterY, southParapetZ + 0.12, matFascia);
+      buildSteelRailing(floor23Group, -innerX - 0.11, southParapetZ + 0.12, innerX + 0.11, southParapetZ + 0.12);
+
+      const southMottoPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(16.8, fasciaH - 0.04),
+        new THREE.MeshStandardMaterial({ map: createSouthMottoTexture(), roughness: 0.65 })
+      );
+      southMottoPlane.name = '感恩學習健康校訓字牌';
+      southMottoPlane.position.set(0, fasciaCenterY, southParapetZ - 0.025);
+      southMottoPlane.rotation.y = Math.PI;
+      floor23Group.add(southMottoPlane);
+
+      // 東西側北端書法匾額陣列＋北側樓梯口上方金色題字（依 S__92708877_0）
+      const westCalligTex = createCalligraphyRowTexture(['生活規範', '謹切說明', '體入道理', '蓋博就騎', '獨檔寬廣', '發活運用', '莫億克善', '西漢言各', '元涵歡笑', '學生安康', '老師慈祥', '大庄國小']);
+      const eastCalligTex = createCalligraphyRowTexture(['幸福人生', '健全兒童', '優良俗風', '變化氣質', '開拓視野', '活潑生動', '五育並重', '春風化雨', '良師益友', '敬業樂群', '大庄國小', '萬載流芳']);
+      const northStairMottoMat = new THREE.MeshStandardMaterial({ map: createNorthStairMottoTexture(), roughness: 0.65 });
+
+      const westCalligPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(8.4, fasciaH - 0.1),
+        new THREE.MeshStandardMaterial({ map: westCalligTex, roughness: 0.7 })
+      );
+      westCalligPlane.position.set(-innerX + 0.025, fasciaCenterY, -13.0);
+      westCalligPlane.rotation.y = Math.PI / 2;
+      floor23Group.add(westCalligPlane);
+
+      const eastCalligPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(8.4, fasciaH - 0.1),
+        new THREE.MeshStandardMaterial({ map: eastCalligTex, roughness: 0.7 })
+      );
+      eastCalligPlane.position.set(innerX - 0.025, fasciaCenterY, -13.0);
+      eastCalligPlane.rotation.y = -Math.PI / 2;
+      floor23Group.add(eastCalligPlane);
+
+      const westStairMotto = new THREE.Mesh(new THREE.PlaneGeometry(5.2, fasciaH - 0.04), northStairMottoMat);
+      westStairMotto.name = '北西樓梯口金色題字';
+      westStairMotto.position.set(-innerX + 0.025, fasciaCenterY, -19.9);
+      westStairMotto.rotation.y = Math.PI / 2;
+      floor23Group.add(westStairMotto);
+
+      const eastStairMotto = new THREE.Mesh(new THREE.PlaneGeometry(5.2, fasciaH - 0.04), northStairMottoMat);
+      eastStairMotto.name = '北東樓梯口金色題字';
+      eastStairMotto.position.set(innerX - 0.025, fasciaCenterY, -19.9);
+      eastStairMotto.rotation.y = -Math.PI / 2;
+      floor23Group.add(eastStairMotto);
+
+      // -----------------------------------------------------------------------
+      // E. 3F 兩側 5 層＋後方南側 8 層一體成型橄欖綠水泥階梯看台（階梯深均為 80cm）
+      // -----------------------------------------------------------------------
+      const standsStartZ = colZs[0] + partWallD / 2; // -12.11m
+      const standsEndZ = colZs[5] - partWallD / 2;   // +12.11m
+      const standsSpanZ = standsEndZ - standsStartZ; // 24.22m（5 跨每跨淨寬 4.30m + 4 柱）
+      const standsCenterZ = (standsStartZ + standsEndZ) / 2;
+      const bayCenterZs = [-9.96, -4.98, 0.0, 4.98, 9.96];
+
+      [-1, 1].forEach((xSign) => {
+        for (let t = 0; t < sideTiers; t++) {
+          const tierH = (t + 1) * sideRiserH;
+          const xCenter = xSign * (WALL_1F_X + t * sideTreadD + sideTreadD / 2);
+          addBox(floor23Group, `${xSign < 0 ? '西' : '東'}側看台第 ${t + 1} 階`, sideTreadD + 0.02, tierH, standsSpanZ, xCenter, floor2Y + tierH / 2, standsCenterZ, matOliveGreen);
+
+          // 踏步方塊（貼齊階梯前緣不穿插，微亮綠色以便清楚辨識）
+          const stepY = floor2Y + t * sideRiserH + sideRiserH * 0.29;
+          const stepX = xSign * (WALL_1F_X + t * sideTreadD - 0.165);
+          const stepZs = t === 0 ? [-11.82, ...bayCenterZs] : [-9.96, 0.0, 9.96];
+          stepZs.forEach((aisleZ) => {
+            addBox(floor23Group, '看台階梯綠色踏步方塊', 0.30, sideRiserH * 0.58, 0.58, stepX, stepY, aisleZ, matStepBlock);
+          });
+        }
+
+        // 頂階（第 5 階，y = 5.70m）外牆灰色踢腳線、TECO 冷氣、藍籃子與裁判椅
+        const topTierY = floor2Y + sideStandsTotalH;
+        addBox(floor23Group, `${xSign < 0 ? '西' : '東'}側頂階灰色踢腳線`, 0.04, 0.18, standsSpanZ, xSign * (OUTER_X - 0.02), topTierY + 0.09, standsCenterZ, matBaseboard, false, false);
+
+        const topTierX = xSign * (OUTER_X - 0.36);
+        [-4.98, 4.98].forEach((az) => {
+          floor23Group.add(buildStandingAC(topTierX, topTierY, az, -xSign));
+        });
+        [9.0, 10.1, 11.2].forEach((cz) => {
+          addBox(floor23Group, '看台金屬裁判高椅', 0.45, 1.45, 0.52, topTierX, topTierY + 0.725, cz, matStainless);
+        });
+        addBox(floor23Group, '看台藍色收納籃', 0.55, 0.85, 1.25, topTierX, topTierY + 0.425, 0.0, matChairBlue);
+      });
+
+      // 南側八層綠色階梯看台（寬度為 innerX*2，位於南側走道後方，依 IMG_3794 / IMG_3796）
+      const southStandsW = innerX * 2;
+      for (let t = 0; t < southTiers; t++) {
+        const tierH = (t + 1) * southRiserH;
+        const zCenter = WALL_1F_SOUTH_Z + t * southTreadD + southTreadD / 2;
+        addBox(floor23Group, `南側看台第 ${t + 1} 階`, southStandsW, tierH, southTreadD + 0.02, 0, floor2Y + tierH / 2, zCenter, matOliveGreen);
+        [-4.8, 0.0, 4.8].forEach((aisleX) => {
+          addBox(floor23Group, '南側看台踏步方塊', 0.56, southRiserH * 0.58, 0.32, aisleX, floor2Y + t * southRiserH + southRiserH * 0.29, zCenter - southTreadD * 0.5 - 0.175, matStepBlock);
+        });
+      }
+      // 南側 8 層頂階（y = 6.08m）灰色踢腳線與上層設備（依 IMG_3794 / IMG_3796）
+      const southTopY = floor2Y + southStandsTotalH;
+      const southTopZ = OUTER_SOUTH_Z - 0.36;
+      addBox(floor23Group, '南側頂階灰色踢腳線', southStandsW, 0.18, 0.04, 0, southTopY + 0.09, OUTER_SOUTH_Z - 0.02, matBaseboard, false, false);
+      const southAC = buildStandingAC(-4.2, southTopY, southTopZ, 1);
+      southAC.rotation.y = -Math.PI / 2;
+      floor23Group.add(southAC);
+      [-5.6, -2.6].forEach((bx) => {
+        addBox(floor23Group, '南側看台藍色收納籃', 1.1, 0.82, 0.52, bx, southTopY + 0.41, southTopZ, matChairBlue);
+      });
+      [3.8, 5.2, 6.6].forEach((rx) => {
+        addBox(floor23Group, '南側看台金屬裁判高椅', 0.52, 1.45, 0.45, rx, southTopY + 0.725, southTopZ, matStainless);
+      });
+
+      // 2F/3F 上層外牆（窗帶＋藍窗簾，FrontSide 朝內，對齊兩側 5 層／南側 8 層看台頂面以上高度）
+      const upperWallH = ceiling.tier1Y - floor2Y;
+      const upperWallY = floor2Y + upperWallH / 2;
+      const upperSideLen = OUTER_SOUTH_Z - northWallZ;
+      const upperSideCenterZ = (northWallZ + OUTER_SOUTH_Z) / 2;
+
+      addInwardPlane(floor23Group, '2F/3F 西側外牆', upperSideLen, upperWallH, -OUTER_X, upperWallY, upperSideCenterZ, 0, Math.PI / 2, matCreamWall);
+      addInwardPlane(floor23Group, '2F/3F 東側外牆', upperSideLen, upperWallH, OUTER_X, upperWallY, upperSideCenterZ, 0, -Math.PI / 2, matCreamWall);
+      addInwardPlane(floor23Group, '2F/3F 西側外窗帶', standsSpanZ, 1.65, -OUTER_X + 0.02, 7.02, standsCenterZ, 0, Math.PI / 2, matWindowStrip, false);
+      addInwardPlane(floor23Group, '2F/3F 東側外窗帶', standsSpanZ, 1.65, OUTER_X - 0.02, 7.02, standsCenterZ, 0, -Math.PI / 2, matWindowStrip, false);
+
+      addInwardPlane(floor23Group, '2F/3F 南側外牆', OUTER_X * 2, upperWallH, 0, upperWallY, OUTER_SOUTH_Z, 0, Math.PI, matCreamWall);
+      addInwardPlane(floor23Group, '2F/3F 南側外窗帶', southStandsW, 1.45, 0, 7.12, OUTER_SOUTH_Z - 0.02, 0, Math.PI, matWindowStrip, false);
+
+      // -----------------------------------------------------------------------
+      // F. 四個角落的室內磨石子雙跑折返樓梯間（依 S__92708877_0 / S__92708878_0 / S__92708879_0 實景）
+      // -----------------------------------------------------------------------
+      const matArchedWindow = new THREE.MeshStandardMaterial({
+        map: createArchedWindowTexture(),
+        emissive: '#E2E8F0',
+        emissiveMap: createArchedWindowTexture(),
+        emissiveIntensity: 0.35,
+        roughness: 0.45
+      });
+
+      const buildCornerStairs = (xSign, zSign) => {
+        const isSouth = zSign > 0;
+        const cornerLabel = `${isSouth ? '南' : '北'}${xSign < 0 ? '西' : '東'}角樓梯`;
+
+        if (isSouth) {
+          // 1. 南側樓梯間 1F 外牆包覆（消除樓梯間後方深藍空洞）
+          const southWellWallLen = WALL_1F_SOUTH_Z - colZs[5]; // 5.98m
+          const southWellWallZ = (colZs[5] + WALL_1F_SOUTH_Z) / 2;
+          addInwardPlane(floor23Group, `${cornerLabel} 1F 外牆`, southWellWallLen, floor2Y, xSign * OUTER_X, floor2Y / 2, southWellWallZ, 0, xSign < 0 ? Math.PI / 2 : -Math.PI / 2, matCreamWall);
+          addInwardPlane(floor23Group, `${cornerLabel} 1F 南側封牆`, OUTER_X - innerX, floor2Y, xSign * (innerX + (OUTER_X - innerX) / 2), floor2Y / 2, WALL_1F_SOUTH_Z, 0, Math.PI, matCreamWall);
+
+          // 2. 南側 8 層看台兩端側封牆（X = ±innerX，Z = 18.30 ~ 24.70，依 S__92708878_0）
+          const cheekLen = OUTER_SOUTH_Z - WALL_1F_SOUTH_Z;
+          addBox(floor23Group, `${cornerLabel}南看台側牆`, 0.16, ceiling.tier1Y - floor2Y, cheekLen, xSign * (innerX + 0.08), (floor2Y + ceiling.tier1Y) / 2, (WALL_1F_SOUTH_Z + OUTER_SOUTH_Z) / 2, matCreamSolid);
+
+          // 3. 南側轉角儲藏室門與灰磁磚三色橫帶實牆（位於 Z = 18.30m，X = ±innerX ~ ±OUTER_X，依 S__92708878_0 / S__92708879_0）
+          const doorWallW = OUTER_X - innerX; // 4.92m
+          const doorWallH = ceiling.tier1Y - floor2Y; // 4.0m
+          const doorWallCenterX = xSign * (innerX + doorWallW / 2);
+          addBox(floor23Group, `${cornerLabel}儲藏室門實牆`, doorWallW, doorWallH, 0.18, doorWallCenterX, floor2Y + doorWallH / 2, WALL_1F_SOUTH_Z + 0.09, matCreamSolid);
+          const matSouthDoor = new THREE.MeshStandardMaterial({ map: createSouthCornerDoorWallTexture(xSign > 0), roughness: 0.72 });
+          const doorTexPlane = new THREE.Mesh(new THREE.PlaneGeometry(doorWallW, doorWallH), matSouthDoor);
+          doorTexPlane.name = `${cornerLabel}六年戊班門與三色帶牆面`;
+          doorTexPlane.position.set(doorWallCenterX, floor2Y + doorWallH / 2, WALL_1F_SOUTH_Z - 0.02);
+          doorTexPlane.rotation.y = Math.PI;
+          floor23Group.add(doorTexPlane);
+
+          // 4. 外牆雙拱形採光窗（位於 OUTER_X，依 S__92708879_0 右側，不遮擋六年戊班門面）
+          [15.4, 17.2].forEach((wz) => {
+            const winMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 2.1), matArchedWindow);
+            winMesh.position.set(xSign * (OUTER_X - 0.03), floor2Y + 1.25, wz);
+            winMesh.rotation.y = xSign < 0 ? Math.PI / 2 : -Math.PI / 2;
+            floor23Group.add(winMesh);
+          });
+
+          // 5. 南側樓梯間 2F 地坪配置（零重疊乾淨銜接）
+          const southPartOuterZ = colZs[5] + partWallD / 2; // 12.53m
+          const wellSplitZ = 14.30;
+          const southWellW = OUTER_X - WALL_1F_X; // 4.00m
+          const southLandingEdgeX = 12.80; // 1F→2F 階梯頂端著陸位置
+
+          addBox(floor23Group, `${cornerLabel} 2F 上層著陸地坪`, southWellW, 0.26, wellSplitZ - southPartOuterZ, xSign * (WALL_1F_X + southWellW / 2), floor2Y - 0.13, (southPartOuterZ + wellSplitZ) / 2, matOliveGreen);
+          addBox(floor23Group, `${cornerLabel} 2F 南轉角平台`, southLandingEdgeX - innerX, 0.26, WALL_1F_SOUTH_Z - southParapetZ, xSign * ((innerX + southLandingEdgeX) / 2), floor2Y - 0.13, (southParapetZ + WALL_1F_SOUTH_Z) / 2, matOliveGreen);
+          addBox(floor23Group, `${cornerLabel} 2F 井邊走道`, southLandingEdgeX - WALL_1F_X, 0.26, southParapetZ - wellSplitZ, xSign * ((WALL_1F_X + southLandingEdgeX) / 2), floor2Y - 0.13, (wellSplitZ + southParapetZ) / 2, matOliveGreen);
+
+          // 6. 2F → 3F 磨石子階梯（緊靠南側隔間實牆 colZs[5] 往外牆 OUTER_X 爬升，依 S__92708879_0 中左）
+          const steps23 = 10;
+          const run23 = 3.2 / steps23;
+          const rise23 = sideStandsTotalH / steps23;
+          const stair23Z = southPartOuterZ + 0.68; // 13.21m
+          for (let s = 0; s < steps23; s++) {
+            const sy = floor2Y + s * rise23 + rise23 / 2;
+            const sx = xSign * (WALL_1F_X + 0.65 + s * run23);
+            addBox(floor23Group, `${cornerLabel} 2F→3F 階梯`, run23 + 0.04, rise23, 1.32, sx, sy, stair23Z, matTerrazzo);
+          }
+          const soffit23Len = Math.hypot(3.2, sideStandsTotalH);
+          const soffit23Angle = Math.atan2(sideStandsTotalH, 3.2);
+          const soffit23 = new THREE.Mesh(new THREE.BoxGeometry(soffit23Len, 0.22, 1.32), matCreamSolid);
+          soffit23.position.set(xSign * (WALL_1F_X + 2.25), floor2Y + sideStandsTotalH / 2 - 0.10, stair23Z);
+          soffit23.rotation.z = xSign * soffit23Angle;
+          floor23Group.add(soffit23);
+
+          // 7. 1F → 半平台 → 2F 雙跑折返磨石子階梯（依 S__92708879_0 右側：緊鄰南牆由外牆半平台往內登上 2F 轉角平台）
+          const halfY = floor2Y * 0.52;
+          const steps12A = 6;
+          for (let s = 0; s < steps12A; s++) {
+            const sy = s * (halfY / steps12A) + halfY / (steps12A * 2);
+            const sx = xSign * (11.55 + s * 0.36);
+            addBox(floor23Group, `${cornerLabel} 1F→半平台階梯`, 0.40, halfY / steps12A, 1.35, sx, sy, 15.10, matTerrazzo);
+          }
+          addBox(floor23Group, `${cornerLabel} 半平台`, 1.45, 0.22, 3.75, xSign * (OUTER_X - 0.725), halfY - 0.11, 16.30, matTerrazzo);
+          const steps12B = 6;
+          const remY = floor2Y - halfY;
+          for (let s = 0; s < steps12B; s++) {
+            const sy = halfY + s * (remY / steps12B) + remY / (steps12B * 2);
+            const sx = xSign * (OUTER_X - 1.05 - s * 0.24);
+            addBox(floor23Group, `${cornerLabel} 半平台→2F 階梯`, 0.28, remY / steps12B, 1.75, sx, sy, 17.30, matTerrazzo);
+          }
+          const soffit12BLen = Math.hypot(1.5, remY);
+          const soffit12BAngle = Math.atan2(remY, 1.5);
+          const soffit12B = new THREE.Mesh(new THREE.BoxGeometry(soffit12BLen, 0.20, 1.75), matCreamSolid);
+          soffit12B.position.set(xSign * (OUTER_X - 1.65), halfY + remY / 2 - 0.10, 17.30);
+          soffit12B.rotation.z = -xSign * soffit12BAngle;
+          floor23Group.add(soffit12B);
+
+          // 8. 樓梯井轉角米白矮牆＋灰踢腳線＋深棕色平頂木質扶手＋斜向扶手（依 S__92708878_0 / S__92708879_0）
+          const dwarfWallH = 0.78;
+          const wellEdgeX = xSign * southLandingEdgeX;
+          addBox(floor23Group, `${cornerLabel}轉角矮牆(橫)`, 2.05, dwarfWallH, 0.16, xSign * (southLandingEdgeX + 1.025), floor2Y + dwarfWallH / 2, 16.35, matCreamSolid);
+          addBox(floor23Group, `${cornerLabel}轉角矮牆(縱)`, 0.16, dwarfWallH, 2.15, wellEdgeX, floor2Y + dwarfWallH / 2, wellSplitZ + 1.075, matCreamSolid);
+          addBox(floor23Group, `${cornerLabel}矮牆灰踢腳`, 2.05, 0.16, 0.18, xSign * (southLandingEdgeX + 1.025), floor2Y + 0.08, 16.35, matBaseboard, false, false);
+          addBox(floor23Group, `${cornerLabel}矮牆灰踢腳`, 0.18, 0.16, 2.15, wellEdgeX, floor2Y + 0.08, wellSplitZ + 1.075, matBaseboard, false, false);
+
+          const railTopY = floor2Y + dwarfWallH + 0.24;
+          addBox(floor23Group, `${cornerLabel}木質扶手(橫)`, 2.12, 0.06, 0.11, xSign * (southLandingEdgeX + 1.025), railTopY, 16.35, matWoodRail, false, false);
+          addBox(floor23Group, `${cornerLabel}木質扶手(縱)`, 0.11, 0.06, 2.22, wellEdgeX, railTopY, wellSplitZ + 1.075, matWoodRail, false, false);
+          [0.0, 1.0, 1.95].forEach((dx) => {
+            const p = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.24, 8), matStainless);
+            p.position.set(xSign * (southLandingEdgeX + dx), floor2Y + dwarfWallH + 0.12, 16.35);
+            floor23Group.add(p);
+          });
+          [0.55, 1.25, 1.95].forEach((dz) => {
+            const p = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.24, 8), matStainless);
+            p.position.set(wellEdgeX, floor2Y + dwarfWallH + 0.12, wellSplitZ + dz);
+            floor23Group.add(p);
+          });
+
+          // 沿 2F→3F 階梯的斜向木質扶手
+          const slopeRailS = new THREE.Mesh(new THREE.BoxGeometry(soffit23Len, 0.055, 0.09), matWoodRail);
+          slopeRailS.position.set(xSign * (WALL_1F_X + 2.25), floor2Y + sideStandsTotalH / 2 + 0.88, stair23Z + 0.68);
+          slopeRailS.rotation.z = xSign * soffit23Angle;
+          floor23Group.add(slopeRailS);
+          [0.15, 0.45, 0.75, 0.95].forEach((frac) => {
+            const px = xSign * (WALL_1F_X + 0.65 + frac * 3.2);
+            const stepTopY = floor2Y + frac * sideStandsTotalH;
+            const postH = 0.88;
+            const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, postH, 8), matStainless);
+            sp.position.set(px, stepTopY + postH / 2, stair23Z + 0.68);
+            floor23Group.add(sp);
+          });
+        } else {
+          // 北側舞台旁 1F/2F/3F/4F 雙跑折返樓梯間（依 S__92708922_0 / S__92708923_0 / S__92708877_0 實景重構）
+          const stairLandingStartZ = colZs[0] - partWallD / 2; // -12.53m
+          const wellSouthZ = -13.95;  // 2F→3F 下跑北緣 / 1F→2F 階井南緣
+          const wellMidZ = -15.25;    // 1F→半平台 與 半平台→2F 分界
+          const wellNorthZ = -16.85;  // 半平台→2F 北緣（連接 2F 北端大平台）
+          const wellInnerX = 11.95;   // 1F→2F 矮牆內緣 X
+          const exitInnerX = 12.20;   // 半平台→2F 著陸 2F 地板 X
+          const midLandingX = 13.85;  // 1F/2F 半平台內緣 X（13.85 ~ 15.00m）
+
+          const addSlopedFlightRail = (x1, y1, x2, y2, zPos, postCount = 4) => {
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const len = Math.hypot(dx, dy);
+            const angle = Math.atan2(dy, dx);
+            const rail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.055, 0.09), matWoodRail);
+            rail.position.set((x1 + x2) / 2, (y1 + y2) / 2, zPos);
+            rail.rotation.z = angle;
+            floor23Group.add(rail);
+            for (let i = 0; i < postCount; i++) {
+              const t = postCount === 1 ? 0.5 : (i + 0.5) / postCount;
+              const px = x1 + dx * t;
+              const py = y1 + dy * t;
+              const postH = 0.88;
+              const post = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, postH, 8), matStainless);
+              post.position.set(px, py - postH / 2, zPos);
+              floor23Group.add(post);
+            }
+          };
+
+          // 0. 北側樓梯間 1F 外牆包覆（消除下層樓梯後方深藍空洞）
+          const northWellWallLen = colZs[0] - northWallZ;
+          addInwardPlane(floor23Group, `${cornerLabel} 1F 外牆`, northWellWallLen, floor2Y, xSign * OUTER_X, floor2Y / 2, (northWallZ + colZs[0]) / 2, 0, xSign < 0 ? Math.PI / 2 : -Math.PI / 2, matCreamWall);
+
+          // 1. 2F 綠色地坪配置（精確留出 1F→2F 階井開口，並與 2F 懸挑走道 WALL_1F_X 無縫銜接、零重疊）
+          // 1a. 靠球場側連續 2F 走道延伸區（X = 11.00 ~ wellInnerX/exitInnerX）
+          const walkExtLen1 = wellMidZ - northWallZ; // -22.70 ~ -15.25
+          addBox(floor23Group, `${cornerLabel} 2F 入口走道地板`, exitInnerX - WALL_1F_X, 0.26, walkExtLen1, xSign * ((WALL_1F_X + exitInnerX) / 2), floor2Y - 0.13, (northWallZ + wellMidZ) / 2, matOliveGreen);
+          const walkExtLen2 = stairLandingStartZ - wellMidZ; // -15.25 ~ -12.53
+          addBox(floor23Group, `${cornerLabel} 2F 井邊走道地板`, wellInnerX - WALL_1F_X, 0.26, walkExtLen2, xSign * ((WALL_1F_X + wellInnerX) / 2), floor2Y - 0.13, (wellMidZ + stairLandingStartZ) / 2, matOliveGreen);
+          // 1b. 北端門前大綠地坪（Z = -22.70 ~ wellNorthZ, X = exitInnerX ~ OUTER_X）＋ 1F 仰望米白平頂底板
+          addBox(floor23Group, `${cornerLabel} 2F 北端門前大平台`, OUTER_X - exitInnerX, 0.26, wellNorthZ - northWallZ, xSign * ((exitInnerX + OUTER_X) / 2), floor2Y - 0.13, (northWallZ + wellNorthZ) / 2, matOliveGreen);
+          addBox(floor23Group, `${cornerLabel} 2F 樓梯廊頂米白底板`, OUTER_X - WALL_1F_X, 0.06, wellNorthZ - northWallZ, xSign * ((WALL_1F_X + OUTER_X) / 2), floor2Y - 0.28, (northWallZ + wellNorthZ) / 2, matFascia, false, false);
+          // 1c. 2F→3F 階梯起點側綠地坪（Z = wellSouthZ ~ stairLandingStartZ, X = wellInnerX ~ OUTER_X）
+          addBox(floor23Group, `${cornerLabel} 2F 樓梯下著陸區`, OUTER_X - wellInnerX, 0.26, stairLandingStartZ - wellSouthZ, xSign * ((wellInnerX + OUTER_X) / 2), floor2Y - 0.13, (wellSouthZ + stairLandingStartZ) / 2, matOliveGreen);
+
+          // 2. 1F → 半平台 → 2F 雙跑折返磨石子階梯（東西向平行雙跑，依 S__92708877_0 + S__92708922_0）
+          const halfY12 = 2.05;
+          const steps12A = 10;
+          const xStart12A = 11.40;
+          const run12A = midLandingX - xStart12A; // 2.45m
+          const rise12A = halfY12 / steps12A;
+          const z12A = (wellSouthZ + wellMidZ) / 2; // -14.60m
+          for (let s = 0; s < steps12A; s++) {
+            const sy = s * rise12A + rise12A / 2;
+            const sx = xSign * (xStart12A + (s + 0.5) * (run12A / steps12A));
+            addBox(floor23Group, `${cornerLabel} 1F→半平台階梯`, run12A / steps12A + 0.04, rise12A, 1.24, sx, sy, z12A, matTerrazzo);
+          }
+          const soffit12ALen = Math.hypot(run12A, halfY12);
+          const soffit12AAngle = Math.atan2(halfY12, run12A);
+          const soffit12A = new THREE.Mesh(new THREE.BoxGeometry(soffit12ALen, 0.20, 1.24), matCreamSolid);
+          soffit12A.position.set(xSign * ((xStart12A + midLandingX) / 2), halfY12 / 2 - 0.10, z12A);
+          soffit12A.rotation.z = xSign * soffit12AAngle;
+          floor23Group.add(soffit12A);
+
+          // 1F/2F 半平台（X = 13.85 ~ 15.00m, Z = -14.00 ~ -17.15m）＋ 雙拱形採光窗（OUTER_X）
+          addBox(floor23Group, `${cornerLabel} 1F/2F 半平台`, OUTER_X - midLandingX, 0.22, 3.15, xSign * ((midLandingX + OUTER_X) / 2), halfY12 - 0.11, -15.575, matTerrazzo);
+          [-14.75, -16.45].forEach((wz) => {
+            const archWin = new THREE.Mesh(new THREE.PlaneGeometry(1.30, 2.05), matArchedWindow);
+            archWin.position.set(xSign * (OUTER_X - 0.04), halfY12 + 1.05, wz);
+            archWin.rotation.y = xSign < 0 ? Math.PI / 2 : -Math.PI / 2;
+            floor23Group.add(archWin);
+          });
+
+          // 半平台 → 2F 階梯（Z = -16.05m，自外牆半平台往內爬回 2F 北端綠平台）
+          const steps12B = 9;
+          const remY12 = floor2Y - halfY12;
+          const run12B = midLandingX - exitInnerX; // 1.65m
+          const rise12B = remY12 / steps12B;
+          const z12B = (wellMidZ + wellNorthZ) / 2; // -16.05m
+          for (let s = 0; s < steps12B; s++) {
+            const sy = halfY12 + s * rise12B + rise12B / 2;
+            const sx = xSign * (midLandingX - (s + 0.5) * (run12B / steps12B));
+            addBox(floor23Group, `${cornerLabel} 半平台→2F 階梯`, run12B / steps12B + 0.04, rise12B, 1.46, sx, sy, z12B, matTerrazzo);
+          }
+          const soffit12BLen = Math.hypot(run12B, remY12);
+          const soffit12BAngle = Math.atan2(remY12, run12B);
+          const soffit12B = new THREE.Mesh(new THREE.BoxGeometry(soffit12BLen, 0.20, 1.46), matCreamSolid);
+          soffit12B.position.set(xSign * ((exitInnerX + midLandingX) / 2), halfY12 + remY12 / 2 - 0.10, z12B);
+          soffit12B.rotation.z = -xSign * soffit12BAngle;
+          floor23Group.add(soffit12B);
+
+          // 3. 2F → 3.5F 半平台 → 4F 頂層平台 雙跑折返階梯（依 S__92708922_0 / S__92708923_0 / S__92708873）
+          const upperHalfY = 6.10;
+          const upperTopY = ceiling.tier1Y - 0.10; // 7.90m（直達 8.0m 天花板下方平台）
+          const stair23StartX = 11.40;
+          const stair23EndX = 14.05;
+          const run23 = stair23EndX - stair23StartX; // 2.65m
+          const stair23Z = (stairLandingStartZ + wellSouthZ) / 2; // -13.24m
+
+          // 3a. 下跑（2F → 上層半平台，y = 4.00 → 6.10m，緊靠北側隔間實牆往外牆爬升）
+          const steps23A = 13;
+          const rise23A = (upperHalfY - floor2Y) / steps23A;
+          for (let s = 0; s < steps23A; s++) {
+            const sy = floor2Y + s * rise23A + rise23A / 2;
+            const sx = xSign * (stair23StartX + (s + 0.5) * (run23 / steps23A));
+            addBox(floor23Group, `${cornerLabel} 2F→半平台 階梯`, run23 / steps23A + 0.04, rise23A, 1.38, sx, sy, stair23Z, matTerrazzo);
+          }
+          const soffit23ALen = Math.hypot(run23, upperHalfY - floor2Y);
+          const soffit23AAngle = Math.atan2(upperHalfY - floor2Y, run23);
+          const soffit23A = new THREE.Mesh(new THREE.BoxGeometry(soffit23ALen, 0.22, 1.38), matCreamSolid);
+          soffit23A.position.set(xSign * ((stair23StartX + stair23EndX) / 2), (floor2Y + upperHalfY) / 2 - 0.11, stair23Z);
+          soffit23A.rotation.z = xSign * soffit23AAngle;
+          floor23Group.add(soffit23A);
+          addSlopedFlightRail(xSign * 11.95, floor2Y + 1.02, xSign * stair23EndX, upperHalfY + 0.88, wellSouthZ, 4);
+
+          // 3b. 上層半平台（X = 14.05 ~ 15.00m, Z = -12.53 ~ -15.55m, y = 6.10m）＋ 高處採光窗
+          addBox(floor23Group, `${cornerLabel} 上層半平台`, OUTER_X - stair23EndX, 0.22, 3.02, xSign * ((stair23EndX + OUTER_X) / 2), upperHalfY - 0.11, -14.04, matTerrazzo);
+          const upperWin = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.15, 1.45),
+            new THREE.MeshStandardMaterial({ map: createUpperLandingWindowTexture(), roughness: 0.45 })
+          );
+          upperWin.name = `${cornerLabel} 上層半平台採光窗`;
+          upperWin.position.set(xSign * (OUTER_X - 0.04), upperHalfY + 0.92, -14.15);
+          upperWin.rotation.y = xSign < 0 ? Math.PI / 2 : -Math.PI / 2;
+          floor23Group.add(upperWin);
+
+          // 3c. 上跑回折段（上層半平台 → 頂層平台，y = 6.10 → 7.90m，位於 Z = -14.85m 往內爬升）
+          const steps34B = 12;
+          const rise34B = (upperTopY - upperHalfY) / steps34B;
+          const stair34Z = -14.85;
+          for (let s = 0; s < steps34B; s++) {
+            const sy = upperHalfY + s * rise34B + rise34B / 2;
+            const sx = xSign * (stair23EndX - (s + 0.5) * (run23 / steps34B));
+            addBox(floor23Group, `${cornerLabel} 半平台→上層 階梯`, run23 / steps34B + 0.04, rise34B, 1.32, sx, sy, stair34Z, matTerrazzo);
+          }
+          const soffit34BLen = Math.hypot(run23, upperTopY - upperHalfY) + 0.12;
+          const soffit34BAngle = Math.atan2(upperTopY - upperHalfY, run23);
+          const soffit34B = new THREE.Mesh(new THREE.BoxGeometry(soffit34BLen, 0.22, 1.32), matCreamSolid);
+          soffit34B.position.set(xSign * ((stair23StartX + stair23EndX) / 2 + 0.04), (upperHalfY + upperTopY) / 2 - 0.11, stair34Z);
+          soffit34B.rotation.z = -xSign * soffit34BAngle;
+          floor23Group.add(soffit34B);
+          addSlopedFlightRail(xSign * stair23EndX, upperHalfY + 0.88, xSign * stair23StartX, upperTopY + 0.88, -14.18, 4);
+          // 上層半平台北緣水平木質扶手（銜接回折段斜向扶手）
+          addBox(floor23Group, `${cornerLabel}上層半平台扶手`, OUTER_X - stair23EndX + 0.04, 0.055, 0.09, xSign * ((stair23EndX + OUTER_X) / 2), upperHalfY + 0.88, -15.50, matWoodRail, false, false);
+          [stair23EndX + 0.12, OUTER_X - 0.12].forEach((px) => {
+            const p = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.88, 8), matStainless);
+            p.position.set(xSign * px, upperHalfY + 0.44, -15.50);
+            floor23Group.add(p);
+          });
+          addBox(floor23Group, `${cornerLabel} 頂層收頭平台`, stair23StartX - innerX, 0.20, 3.02, xSign * ((innerX + stair23StartX) / 2), upperTopY - 0.10, -14.04, matCreamSolid);
+
+          // 4. 2F 樓梯井轉角 L 型米白矮牆＋灰踢腳線＋雙橘黃色護角＋深棕木質扶手（依 S__92708922_0）
+          const dwarfWallH = 0.78;
+          const dwarfShortLen = wellSouthZ - wellMidZ; // 1.30m（Z = -13.95 ~ -15.25）
+          const dwarfLongLen = midLandingX - wellInnerX; // 1.90m（X = 11.95 ~ 13.85）
+          const railTopY = floor2Y + dwarfWallH + 0.24;
+
+          // 短邊（南北向，緊接 2F→3F 第 3 階側緣）與長邊（東西向，隔開 1F→半平台 階井）
+          addBox(floor23Group, `${cornerLabel}轉角矮牆(縱)`, 0.16, dwarfWallH, dwarfShortLen, xSign * wellInnerX, floor2Y + dwarfWallH / 2, (wellSouthZ + wellMidZ) / 2, matCreamSolid);
+          addBox(floor23Group, `${cornerLabel}轉角矮牆(橫)`, dwarfLongLen, dwarfWallH, 0.16, xSign * ((wellInnerX + midLandingX) / 2), floor2Y + dwarfWallH / 2, wellMidZ, matCreamSolid);
+          addBox(floor23Group, `${cornerLabel}矮牆灰踢腳(縱)`, 0.18, 0.16, dwarfShortLen, xSign * wellInnerX, floor2Y + 0.08, (wellSouthZ + wellMidZ) / 2, matBaseboard, false, false);
+          addBox(floor23Group, `${cornerLabel}矮牆灰踢腳(橫)`, dwarfLongLen, 0.16, 0.18, xSign * ((wellInnerX + midLandingX) / 2), floor2Y + 0.08, wellMidZ, matBaseboard, false, false);
+
+          // 雙橘黃色防撞護角（樓梯口端＋轉角端）
+          [wellSouthZ - 0.06, wellMidZ - 0.06].forEach((gz) => {
+            addBox(floor23Group, `${cornerLabel}矮牆橘色護角`, 0.045, dwarfWallH - 0.06, 0.045, xSign * (wellInnerX - 0.07), floor2Y + dwarfWallH / 2, gz, matOrangeGuard, false, false);
+          });
+
+          // 平頂木質扶手與不鏽鋼支撐短柱
+          addBox(floor23Group, `${cornerLabel}木質扶手(縱)`, 0.11, 0.06, dwarfShortLen + 0.08, xSign * wellInnerX, railTopY, (wellSouthZ + wellMidZ) / 2, matWoodRail, false, false);
+          addBox(floor23Group, `${cornerLabel}木質扶手(橫)`, dwarfLongLen + 0.08, 0.06, 0.11, xSign * ((wellInnerX + midLandingX) / 2), railTopY, wellMidZ, matWoodRail, false, false);
+          [wellSouthZ - 0.06, wellMidZ].forEach((pz) => {
+            const p = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.24, 8), matStainless);
+            p.position.set(xSign * wellInnerX, floor2Y + dwarfWallH + 0.12, pz);
+            floor23Group.add(p);
+          });
+          [0.55, 1.15, 1.78].forEach((dx) => {
+            const p = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.24, 8), matStainless);
+            p.position.set(xSign * (wellInnerX + dx), floor2Y + dwarfWallH + 0.12, wellMidZ);
+            floor23Group.add(p);
+          });
+
+          // 半平台→2F 北緣斜向護欄矮牆與木質扶手（防止 2F 北端平台跌落階井，依 S__92708922_0 左側）
+          const cheekAngle12B = Math.atan2(remY12, run12B);
+          const cheekLen12B = Math.hypot(run12B, remY12);
+          const cheekWall12B = new THREE.Mesh(new THREE.BoxGeometry(cheekLen12B, 0.68, 0.14), matCreamSolid);
+          cheekWall12B.position.set(xSign * ((exitInnerX + midLandingX) / 2), halfY12 + remY12 / 2 + 0.26, wellNorthZ);
+          cheekWall12B.rotation.z = -xSign * cheekAngle12B;
+          floor23Group.add(cheekWall12B);
+          addSlopedFlightRail(xSign * midLandingX, halfY12 + 0.88, xSign * exitInnerX, floor2Y + 1.00, wellNorthZ, 3);
+
+          // 5. 北側 2F 牆面細節：門扇、紅色滅火器、門廊凹室護角、發光綠「出口 →」牆面（依 S__92708923_0）
+          addBox(floor23Group, `${cornerLabel} 2F 門扇`, 1.15, 2.15, 0.1, xSign * (innerX + 0.72), floor2Y + 1.075, northWallZ + 0.06, matWoodDoor);
+          addBox(floor23Group, `${cornerLabel} 2F 滅火器`, 0.16, 0.56, 0.16, xSign * (innerX + 0.08), floor2Y + 1.05, northWallZ + 0.14, matRim, false, false);
+          addBox(floor23Group, `${cornerLabel}門廊凹室暗框`, 0.62, 2.25, 0.06, xSign * (innerX + 1.75), floor2Y + 1.125, northWallZ + 0.04, matDarkMetal, false, false);
+          addBox(floor23Group, `${cornerLabel}凹室橘色護角`, 0.045, 1.45, 0.045, xSign * (innerX + 2.10), floor2Y + 0.85, northWallZ + 0.08, matOrangeGuard, false, false);
+
+          const northExitWallW = OUTER_X - (innerX + 2.12); // 2.80m
+          const northExitWallH = ceiling.tier1Y - floor2Y;  // 4.00m
+          const northExitPlane = new THREE.Mesh(
+            new THREE.PlaneGeometry(northExitWallW, northExitWallH),
+            new THREE.MeshStandardMaterial({ map: createNorthExitWallTexture(xSign > 0), roughness: 0.72 })
+          );
+          northExitPlane.name = `${cornerLabel}北牆出口指示與開關牆面`;
+          northExitPlane.position.set(xSign * (innerX + 2.12 + northExitWallW / 2), floor2Y + northExitWallH / 2, northWallZ + 0.04);
+          floor23Group.add(northExitPlane);
+        }
+      };
+
+      [-1, 1].forEach((xSign) => {
+        [-1, 1].forEach((zSign) => {
+          buildCornerStairs(xSign, zSign);
+        });
+      });
+
+      // -----------------------------------------------------------------------
+      // G. 三階挑高氣樓天井天花板＋百葉高窗＋燈具＋黑色懸吊燈架（FrontSide 朝內／朝下）
+      // -----------------------------------------------------------------------
+      const { tier1Y, tier2Y, tier3Y } = ceiling;
+      const tier2NorthZ = -13.5;
+      const tier2SouthZ = 16.0;
+      const tier3NorthZ = -4.2;
+      const tier3SouthZ = 7.2;
+
+      // 1. 第一層低天花板（y = 8.0m，位於東西看台、南看台與北舞台上方）
+      // 西看台上方
+      addInwardPlane(roofGroup, '西側看台天花板', OUTER_X - innerX, OUTER_SOUTH_Z - northWallZ, -(innerX + OUTER_X) / 2, tier1Y, (northWallZ + OUTER_SOUTH_Z) / 2, Math.PI / 2, 0, matCeilingTile, false);
+      // 東看台上方
+      addInwardPlane(roofGroup, '東側看台天花板', OUTER_X - innerX, OUTER_SOUTH_Z - northWallZ, (innerX + OUTER_X) / 2, tier1Y, (northWallZ + OUTER_SOUTH_Z) / 2, Math.PI / 2, 0, matCeilingTile, false);
+      // 南看台上方
+      addInwardPlane(roofGroup, '南側看台天花板', innerX * 2, OUTER_SOUTH_Z - tier2SouthZ, 0, tier1Y, (tier2SouthZ + OUTER_SOUTH_Z) / 2, Math.PI / 2, 0, matCeilingTile, false);
+      // 北舞台上方
+      addInwardPlane(roofGroup, '北側舞台天花板', innerX * 2, tier2NorthZ - northWallZ, 0, tier1Y, (northWallZ + tier2NorthZ) / 2, Math.PI / 2, 0, matCeilingTile, false);
+
+      // 2. 第二層過渡天井（y = 9.4m，位於南北兩端）與東西兩側氣樓百葉高窗壁
+      const step12H = tier2Y - tier1Y;
+      // 北過渡天花板
+      addInwardPlane(roofGroup, '北半場過渡天花板', innerX * 2, tier3NorthZ - tier2NorthZ, 0, tier2Y, (tier2NorthZ + tier3NorthZ) / 2, Math.PI / 2, 0, matCeilingTile, false);
+      // 南過渡天花板
+      addInwardPlane(roofGroup, '南半場過渡天花板', innerX * 2, tier2SouthZ - tier3SouthZ, 0, tier2Y, (tier3SouthZ + tier2SouthZ) / 2, Math.PI / 2, 0, matCeilingTile, false);
+
+      // 東西側縱向氣樓牆與百葉窗（於 X = ±innerX，y = 8.0 ~ 10.7m）
+      const sideClerestoryH = tier3Y - tier1Y;
+      const sideClerestoryLen = tier2SouthZ - tier2NorthZ;
+      const sideClerestoryCenterZ = (tier2NorthZ + tier2SouthZ) / 2;
+      [-1, 1].forEach((xSign) => {
+        const wx = xSign * innerX;
+        const rotY = xSign < 0 ? Math.PI / 2 : -Math.PI / 2;
+        addInwardPlane(roofGroup, '縱向氣樓灰牆', sideClerestoryLen, sideClerestoryH, wx, tier1Y + sideClerestoryH / 2, sideClerestoryCenterZ, 0, rotY, matGreySoffit, false);
+        addInwardPlane(roofGroup, '縱向氣樓百葉窗', sideClerestoryLen - 1.0, 0.56, wx - xSign * 0.02, tier1Y + 0.65, sideClerestoryCenterZ, 0, rotY, matClerestory, false);
+      });
+
+      // 南北兩段橫向階梯立牆＋左右分段百葉窗（依 IMG_3788 / IMG_3792，中央為實牆柱，兩側為橫向氣窗）
+      const buildTransverseBulkhead = (zPos, bottomY, topY, facingNorth) => {
+        const h = topY - bottomY;
+        const yMid = bottomY + h / 2;
+        const rotY = facingNorth ? Math.PI : 0;
+        const zOff = facingNorth ? -0.02 : 0.02;
+        addInwardPlane(roofGroup, '橫向氣樓垂直牆', innerX * 2, h, 0, yMid, zPos, 0, rotY, matGreySoffit, false);
+        // 左右兩組橫向百葉氣窗
+        [-5.6, 5.6].forEach((lx) => {
+          addInwardPlane(roofGroup, '橫向氣樓百葉窗', 6.0, h * 0.45, lx, yMid + h * 0.12, zPos + zOff, 0, rotY, matClerestory, false);
+        });
+      };
+
+      buildTransverseBulkhead(tier2NorthZ, tier1Y, tier2Y, false); // 舞台前緣立牆（朝南）
+      buildTransverseBulkhead(tier3NorthZ, tier2Y, tier3Y, false); // 北中段立牆（朝南）
+      buildTransverseBulkhead(tier3SouthZ, tier2Y, tier3Y, true);  // 南中段立牆（朝北）
+      buildTransverseBulkhead(tier2SouthZ, tier1Y, tier2Y, true);  // 南陽台前立牆（朝北）
+
+      // 3. 第三層中央最高天井（y = 10.7m，位於主球場中央上方）
+      addInwardPlane(roofGroup, '中央最高挑高天井', innerX * 2, tier3SouthZ - tier3NorthZ, 0, tier3Y, (tier3NorthZ + tier3SouthZ) / 2, Math.PI / 2, 0, matCeilingTile, false);
+
+      // 4. 屋頂高天井圓形 LED 燈具陣列（每排 5 盞）
+      const matLamp = new THREE.MeshBasicMaterial({ color: '#FEFCE8' });
+      const matLampHousing = new THREE.MeshStandardMaterial({ color: '#475569', metalness: 0.6, roughness: 0.4 });
+      const lampXs = [-7.2, -3.6, 0.0, 3.6, 7.2];
+      const lampRows = [
+        { z: -19.0, y: tier1Y - 0.08 },
+        { z: -10.4, y: tier2Y - 0.08 },
+        { z: -6.8, y: tier2Y - 0.08 },
+        { z: -1.4, y: tier3Y - 0.08 },
+        { z: 4.4, y: tier3Y - 0.08 },
+        { z: 9.8, y: tier2Y - 0.08 },
+        { z: 13.6, y: tier2Y - 0.08 }
+      ];
+      lampRows.forEach((row) => {
+        lampXs.forEach((lx) => {
+          const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.14, 12), matLampHousing);
+          housing.position.set(lx, row.y, row.z);
+          roofGroup.add(housing);
+          const bulb = new THREE.Mesh(new THREE.CircleGeometry(0.16, 12), matLamp);
+          bulb.rotation.x = Math.PI / 2;
+          bulb.position.set(lx, row.y - 0.075, row.z);
+          roofGroup.add(bulb);
+        });
+      });
+
+      // 4b. 東西兩側 2F 走道上方工業圓罩吊燈（依 S__92708873 實景）
+      [-1, 1].forEach((xSign) => {
+        const lampX = xSign * (innerX + 0.56);
+        [-19.0, -14.8, -9.96, -4.98, 0.0, 4.98, 9.96, 14.5].forEach((lz) => {
+          const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.34, 8), matLampHousing);
+          stem.position.set(lampX, tier1Y - 0.17, lz);
+          roofGroup.add(stem);
+          const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.24, 0.18, 12), matLampHousing);
+          dome.position.set(lampX, tier1Y - 0.42, lz);
+          roofGroup.add(dome);
+          const domeBulb = new THREE.Mesh(new THREE.CircleGeometry(0.17, 12), matLamp);
+          domeBulb.rotation.x = Math.PI / 2;
+          domeBulb.position.set(lampX, tier1Y - 0.515, lz);
+          roofGroup.add(domeBulb);
+        });
+      });
+
+      // 5. 南北兩組黑色懸吊方框燈架（依 IMG_3788 / IMG_3793 / IMG_3799）
+      [-10.8, 12.5].forEach((rz, idx) => {
+        const rigY = tier2Y - 0.75;
+        const rigName = idx === 0 ? '北側懸吊黑鐵燈架' : '南側懸吊黑鐵燈架';
+        [-1.35, 1.35].forEach((lx) => {
+          addBox(roofGroup, rigName, 0.08, 0.08, 4.4, lx, rigY, rz, matDarkMetal, false, false);
+          addBox(roofGroup, rigName, 0.06, 0.75, 0.06, lx, rigY + 0.375, rz - 1.8, matDarkMetal, false, false);
+          addBox(roofGroup, rigName, 0.06, 0.75, 0.06, lx, rigY + 0.375, rz + 1.8, matDarkMetal, false, false);
+        });
+        [-1.8, 0.0, 1.8].forEach((dz) => {
+          addBox(roofGroup, rigName, 2.78, 0.08, 0.08, 0, rigY, rz + dz, matDarkMetal, false, false);
+        });
+      });
+
+      // 6. 鳥瞰外觀半透明建築輪廓框線（讓鳥瞰視角仍能辨識建築外框，不遮蔽內部）
+      const outlineGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(OUTER_X * 2, ceiling.tier1Y, OUTER_SOUTH_Z - northWallZ));
+      const outlineMat = new THREE.LineBasicMaterial({ color: '#475569', transparent: true, opacity: 0.45 });
+      const outline = new THREE.LineSegments(outlineGeo, outlineMat);
+      outline.position.set(0, ceiling.tier1Y / 2, (northWallZ + OUTER_SOUTH_Z) / 2);
+      pickableGroup.add(outline);
+
+      scene.add(pickableGroup);
+      scene.add(floor23Group);
+      scene.add(roofGroup);
+    }
+
+    // =========================================================================
+    // 5. Three.js 場景、燈光、控制器與互動初始化
+    // =========================================================================
+
+    function initScene() {
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color('#0f172a');
+      scene.fog = new THREE.FogExp2('#0f172a', 0.0065);
+
+      camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 220);
+      camera.position.set(...CAMERA_PRESETS[0].cameraPos);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.06;
+      container.appendChild(renderer.domElement);
+
+      controls = new OrbitControls(camera, renderer.domElement);
+      controls.target.set(...CAMERA_PRESETS[0].lookAt);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.07;
+      controls.maxPolarAngle = Math.PI * 0.56; // 允許在室內平視或微仰看天花板與看台
+      controls.minDistance = 1.5;
+      controls.maxDistance = 72.0;
+      controls.update();
+
+      controls.addEventListener('start', () => {
+        cameraTween.active = false;
+      });
+
+      // 環境光與主方向光
+      const hemiLight = new THREE.HemisphereLight('#F8FAFC', '#475569', 1.35);
+      hemiLight.position.set(0, 26, 0);
+      scene.add(hemiLight);
+
+      const dirLight = new THREE.DirectionalLight('#FFFDF5', 1.25);
+      dirLight.position.set(16, 30, 18);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 2048;
+      dirLight.shadow.mapSize.height = 2048;
+      dirLight.shadow.camera.near = 2;
+      dirLight.shadow.camera.far = 90;
+      const d = 28;
+      dirLight.shadow.camera.left = -d;
+      dirLight.shadow.camera.right = d;
+      dirLight.shadow.camera.top = d;
+      dirLight.shadow.camera.bottom = -d;
+      dirLight.shadow.bias = -0.0005;
+      scene.add(dirLight);
+
+      const fillLight = new THREE.DirectionalLight('#E0F2FE', 0.65);
+      fillLight.position.set(-18, 14, -14);
+      scene.add(fillLight);
+
+      // 座標拾取指示球
+      pickerMarker = new THREE.Mesh(
+        new THREE.SphereGeometry(0.18, 16, 16),
+        new THREE.MeshBasicMaterial({ color: '#F59E0B' })
+      );
+      pickerMarker.visible = false;
+      scene.add(pickerMarker);
+
+      buildGymnasium();
+      initUI();
+    }
+
+    // =========================================================================
+    // 6. UI 互動與平滑相機飛移
+    // =========================================================================
+
+    function flyToCamera(posArr, targetArr, presetId = null) {
+      cameraTween.startPos.copy(camera.position);
+      cameraTween.endPos.set(posArr[0], posArr[1], posArr[2]);
+      cameraTween.startTarget.copy(controls.target);
+      cameraTween.endTarget.set(targetArr[0], targetArr[1], targetArr[2]);
+      cameraTween.startTime = performance.now();
+      cameraTween.active = true;
+
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.id === presetId);
+      });
+    }
+
+    function initUI() {
+      CAMERA_PRESETS.forEach((preset, idx) => {
+        const btn = document.createElement('button');
+        btn.className = `preset-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-200 border border-slate-700/70 hover:bg-slate-800 transition ${idx === 0 ? 'active' : ''}`;
+        btn.dataset.id = preset.id;
+        btn.textContent = preset.label;
+        btn.addEventListener('click', () => {
+          flyToCamera(preset.cameraPos, preset.lookAt, preset.id);
+        });
+        presetBar.appendChild(btn);
+      });
+
+      btnLayerAll.addEventListener('click', () => {
+        floor23Group.visible = true;
+        roofGroup.visible = isRoofVisible;
+        btnLayerAll.classList.add('active');
+        btnLayer2F.classList.remove('active');
+      });
+
+      btnLayer2F.addEventListener('click', () => {
+        floor23Group.visible = false;
+        roofGroup.visible = false;
+        btnLayer2F.classList.add('active');
+        btnLayerAll.classList.remove('active');
+      });
+
+      btnRoofToggle.addEventListener('click', () => {
+        isRoofVisible = !isRoofVisible;
+        roofGroup.visible = isRoofVisible && floor23Group.visible;
+        roofDot.className = isRoofVisible
+          ? 'w-2 h-2 rounded-full bg-sky-400'
+          : 'w-2 h-2 rounded-full bg-slate-500';
+        btnRoofToggle.classList.toggle('border-sky-400/60', isRoofVisible);
+        btnRoofToggle.classList.toggle('border-slate-700/80', !isRoofVisible);
+      });
+
+      btnPickerToggle.addEventListener('click', () => {
+        isPickerMode = !isPickerMode;
+        pickerPanel.classList.toggle('hidden', !isPickerMode);
+        pickerDot.className = isPickerMode
+          ? 'w-2 h-2 rounded-full bg-amber-400 animate-ping'
+          : 'w-2 h-2 rounded-full bg-slate-500';
+        btnPickerToggle.classList.toggle('border-amber-400/70', isPickerMode);
+        if (!isPickerMode) {
+          pickerMarker.visible = false;
+        }
+      });
+
+      btnCopyCoord.addEventListener('click', async () => {
+        if (!lastPickedText) return;
+        try {
+          await navigator.clipboard.writeText(lastPickedText);
+          const orig = btnCopyCoord.textContent;
+          btnCopyCoord.textContent = '已複製！';
+          setTimeout(() => { btnCopyCoord.textContent = orig; }, 1400);
+        } catch (err) {
+          console.warn('剪貼簿複製失敗', err);
+        }
+      });
+
+      btnResetView.addEventListener('click', () => {
+        flyToCamera(CAMERA_PRESETS[0].cameraPos, CAMERA_PRESETS[0].lookAt, CAMERA_PRESETS[0].id);
+      });
+
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        pointerDownPos = { x: e.clientX, y: e.clientY };
+      });
+
+      renderer.domElement.addEventListener('pointerup', (e) => {
+        if (!isPickerMode) return;
+        const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+        if (moveDist > 6) return;
+
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+        raycaster.setFromCamera(pointerNDC, camera);
+        const targets = floor23Group.visible
+          ? [pickableGroup, floor23Group]
+          : [pickableGroup];
+        const hits = raycaster.intersectObjects(targets, true);
+
+        if (hits.length > 0) {
+          const hit = hits[0];
+          const p = hit.point;
+          const cp = camera.position;
+          const ct = controls.target;
+
+          pickerMarker.position.copy(p);
+          pickerMarker.visible = true;
+
+          const fmt = (v) => Number(v.toFixed(2));
+          lastPickedText = JSON.stringify({
+            targetName: hit.object.name || '未命名物件',
+            point: [fmt(p.x), fmt(p.y), fmt(p.z)],
+            cameraPos: [fmt(cp.x), fmt(cp.y), fmt(cp.z)],
+            lookAt: [fmt(ct.x), fmt(ct.y), fmt(ct.z)]
+          }, null, 2);
+          pickerOutput.textContent = lastPickedText;
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+
+    // =========================================================================
+    // 7. 主渲染迴圈
+    // =========================================================================
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+
+      if (cameraTween.active) {
+        const elapsed = now - cameraTween.startTime;
+        const rawT = Math.min(elapsed / cameraTween.duration, 1);
+        const easeT = rawT < 0.5
+          ? 4 * rawT * rawT * rawT
+          : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+
+        camera.position.lerpVectors(cameraTween.startPos, cameraTween.endPos, easeT);
+        controls.target.lerpVectors(cameraTween.startTarget, cameraTween.endTarget, easeT);
+
+        if (rawT >= 1) {
+          cameraTween.active = false;
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    initScene();
+    animate(performance.now());
+  </script>
+</body>
+</html>
