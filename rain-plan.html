@@ -185,8 +185,11 @@
     <span>展開介面</span>
   </button>
 
+  <!-- 頂部控制區（手機端：標題列 + 雨備面板緊密置於畫面上方，把中下方整個 2F 球場與動線完整留出；桌機 sm:contents 各自還原 fixed） -->
+  <div id="mobile-top-dock" class="fixed inset-x-0 top-0 z-30 pointer-events-none flex flex-col gap-1.5 pt-[max(0.5rem,env(safe-area-inset-top,0px))] px-[max(0.625rem,env(safe-area-inset-left,0px))] sm:contents">
+
   <!-- 頂部控制列 -->
-  <header id="main-header" class="fixed top-0 left-0 right-0 z-30 pointer-events-none pt-[max(0.5rem,env(safe-area-inset-top,0px))] pb-1 px-[max(0.625rem,env(safe-area-inset-left,0px))] sm:p-3.5 flex items-start justify-between gap-1.5 sm:gap-2">
+  <header id="main-header" class="relative z-20 w-full pointer-events-none sm:fixed sm:top-0 sm:left-0 sm:right-0 sm:z-30 sm:p-3.5 flex items-start justify-between gap-1.5 sm:gap-2">
     <!-- 左側標題與操作提示（可收合） -->
     <div id="header-title-card" class="pointer-events-auto min-w-0 flex-1 sm:flex-initial sm:max-w-md bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-2xl px-2.5 sm:px-3 py-1.5 sm:py-2 shadow-xl transition-all">
       <div class="flex items-center justify-between gap-1.5">
@@ -260,24 +263,17 @@
     </div>
   </header>
 
-  <!-- 手機端底部雙層疊放容器（桌機 sm:contents 自動還原各自 fixed 位置，確保手機端零重疊） -->
-  <div id="mobile-bottom-dock" class="fixed inset-x-0 bottom-0 z-20 pointer-events-none flex flex-col items-center gap-1.5 px-[max(0.625rem,env(safe-area-inset-left,0px))] pb-[max(0.625rem,env(safe-area-inset-bottom,0px))] sm:contents">
-
-  <!-- 雨備計劃互動規劃面板（手機端展開為半高抽屜；收合/播放時變為極簡迷你控制條不擋 3D 球場） -->
-  <aside id="rain-panel" data-active-tab="seating" class="pointer-events-auto w-full max-h-[36dvh] sm:fixed sm:top-28 sm:left-4 sm:z-20 sm:w-96 sm:max-h-[calc(100dvh-11.5rem)] flex flex-col bg-slate-900/85 sm:bg-slate-900/90 backdrop-blur-md border border-slate-700/85 rounded-2xl shadow-2xl overflow-hidden transition-all">
-    <!-- 手機端抽屜把手指引（點擊可快速折疊／展開內容） -->
-    <button id="btn-sheet-grab" type="button" aria-label="折疊或展開面板" class="sm:hidden w-full pt-1.5 pb-0.5 flex justify-center bg-slate-950/70">
-      <span class="w-9 h-1 rounded-full bg-slate-600/80"></span>
-    </button>
+  <!-- 雨備計劃互動規劃面板（手機端置於畫面上方不擋 2F 球場與動線，播放時自動縮為迷你控制條；桌機為左側浮動面板） -->
+  <aside id="rain-panel" data-active-tab="seating" class="relative z-10 pointer-events-auto w-full max-h-[34dvh] sm:fixed sm:top-28 sm:left-4 sm:z-20 sm:w-96 sm:max-h-[calc(100dvh-11.5rem)] flex flex-col bg-slate-900/85 sm:bg-slate-900/90 backdrop-blur-md border border-slate-700/85 rounded-2xl shadow-2xl overflow-hidden transition-all">
     <!-- 頁籤切換列（雙頁籤：3F 看台休息區 / 2F 趣味賽與動線） -->
-    <div class="px-2 pb-2 pt-1 sm:p-2 bg-slate-950/70 border-b border-slate-700/80 flex items-center gap-1">
+    <div class="p-1.5 sm:p-2 bg-slate-950/70 border-b border-slate-700/80 flex items-center gap-1">
       <button data-rp-tab="seating" class="rp-tab-btn active flex-1 min-h-[38px] sm:min-h-0 py-1.5 px-2 rounded-xl text-[11px] font-bold border border-transparent transition">
         3F 看台休息區
       </button>
       <button data-rp-tab="funrace" class="rp-tab-btn flex-1 min-h-[38px] sm:min-h-0 py-1.5 px-2 rounded-xl text-[11px] font-bold text-slate-300 hover:bg-slate-800 border border-transparent transition">
         2F 趣味賽與動線
       </button>
-      <button id="btn-collapse-rain-panel" type="button" aria-label="折疊或展開面板內容" class="min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0 flex items-center justify-center px-2 py-1 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 text-xs font-bold" title="折疊/展開面板內容">▾</button>
+      <button id="btn-collapse-rain-panel" type="button" aria-label="折疊或展開面板內容" class="min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0 flex items-center justify-center px-2 py-1 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 text-xs font-bold" title="收起/展開面板內容">▴</button>
       <button id="btn-close-rain-panel" type="button" aria-label="關閉面板" class="min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0 flex items-center justify-center px-2 py-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 text-xs font-bold" title="隱藏面板">✕</button>
     </div>
 
@@ -443,10 +439,15 @@
         </details>
       </section>
     </div>
+    <!-- 手機端底部把手指引（面板在上方時置於下緣，點擊可快速收起／展開） -->
+    <button id="btn-sheet-grab" type="button" aria-label="收起或展開面板" class="sm:hidden w-full py-1.5 flex justify-center bg-slate-950/60 border-t border-slate-800/80 shrink-0">
+      <span class="w-9 h-1 rounded-full bg-slate-500/80"></span>
+    </button>
   </aside>
+  </div>
 
   <!-- 底部快速視角切換列（可收合） -->
-  <nav id="preset-nav" class="w-full sm:fixed sm:bottom-5 sm:left-0 sm:right-0 sm:z-20 pointer-events-none sm:px-3 flex flex-col items-center gap-1.5">
+  <nav id="preset-nav" class="fixed bottom-0 left-0 right-0 sm:bottom-5 z-20 pointer-events-none px-[max(0.625rem,env(safe-area-inset-left,0px))] pb-[max(0.625rem,env(safe-area-inset-bottom,0px))] sm:pb-0 sm:px-3 flex flex-col items-center gap-1.5">
     <div id="follow-class-bar" class="hidden max-w-full flex-wrap justify-center pointer-events-auto bg-slate-900/92 backdrop-blur-md border border-emerald-400/55 rounded-2xl sm:rounded-full px-2.5 py-1.5 sm:py-1 shadow-xl flex items-center gap-1.5 sm:gap-1">
       <span id="follow-class-prefix" class="text-[11px] sm:text-[10px] font-bold text-emerald-300 mr-0.5">鏡頭跟隨（一年級）：</span>
       <button type="button" data-follow-class="0" class="follow-cls-btn active min-w-[34px] min-h-[34px] sm:min-w-0 sm:min-h-0 px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-full text-xs sm:text-[10px] font-bold bg-emerald-600 text-white transition">甲</button>
@@ -464,10 +465,9 @@
       <!-- 由 JS 動態填入 CAMERA_PRESETS 按鈕 -->
     </div>
   </nav>
-  </div>
 
   <!-- 開發者座標拾取面板（預設隱藏，可收合） -->
-  <div id="picker-panel" class="hidden fixed top-16 sm:top-20 inset-x-2.5 sm:inset-x-auto sm:right-4 z-30 sm:w-80 bg-slate-900/94 backdrop-blur-md border border-amber-500/50 rounded-2xl p-3.5 shadow-2xl">
+  <div id="picker-panel" class="hidden fixed bottom-24 sm:bottom-auto sm:top-20 inset-x-2.5 sm:inset-x-auto sm:right-4 z-30 sm:w-80 bg-slate-900/94 backdrop-blur-md border border-amber-500/50 rounded-2xl p-3.5 shadow-2xl">
     <div class="flex items-center justify-between border-b border-slate-700/80 pb-2 mb-2 gap-1.5">
       <span class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
         <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
@@ -4784,7 +4784,7 @@
       const setPanelCollapsed = (collapsed) => {
         isRainPanelCollapsed = collapsed;
         panel.classList.toggle('rp-mini-mode', collapsed);
-        collapseBtn.textContent = collapsed ? '▴' : '▾';
+        collapseBtn.textContent = collapsed ? '▾' : '▴';
         collapseBtn.title = collapsed ? '展開面板內容' : '收成迷你控制條';
       };
       if (window.innerWidth < 640) {
