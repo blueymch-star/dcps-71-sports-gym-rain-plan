@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>大庄國小 71 週年校慶｜體育館雨備 3D 空間與動線模擬</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
@@ -15,9 +15,16 @@
       padding: 0;
       width: 100%;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
       background-color: #0f172a;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+    }
+    h1, h2, h3 {
+      text-wrap: balance;
+    }
+    p {
+      text-wrap: pretty;
     }
     #canvas-container {
       position: fixed;
@@ -25,6 +32,46 @@
       width: 100%;
       height: 100%;
       touch-action: none;
+    }
+    #rain-panel-body {
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+    #fr-sim-scrubber {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      height: 32px;
+      margin: 0;
+    }
+    #fr-sim-scrubber::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #334155;
+    }
+    #fr-sim-scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #34d399;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      margin-top: -6px;
+    }
+    #fr-sim-scrubber::-moz-range-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #334155;
+    }
+    #fr-sim-scrubber::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #34d399;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
     }
     .no-scrollbar::-webkit-scrollbar {
       display: none;
@@ -90,93 +137,109 @@
   <div id="canvas-container"></div>
 
   <!-- 極簡模式還原按鈕（隱藏全部介面時顯示） -->
-  <button id="btn-zen-restore" type="button" class="hidden fixed top-3 right-3 z-30 bg-slate-900/90 hover:bg-slate-800 backdrop-blur-md border border-emerald-400/60 rounded-xl px-3 py-1.5 text-xs font-bold text-emerald-300 shadow-xl flex items-center gap-1.5 transition">
+  <button id="btn-zen-restore" type="button" class="hidden fixed top-[max(0.75rem,env(safe-area-inset-top,0px))] right-[max(0.75rem,env(safe-area-inset-right,0px))] z-30 min-h-[40px] sm:min-h-0 bg-slate-900/90 hover:bg-slate-800 backdrop-blur-md border border-emerald-400/60 rounded-xl px-3 py-1.5 text-xs font-bold text-emerald-300 shadow-xl flex items-center gap-1.5 transition">
     <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
     <span>展開介面</span>
   </button>
 
   <!-- 頂部控制列 -->
-  <header id="main-header" class="fixed top-0 left-0 right-0 z-20 pointer-events-none p-2.5 sm:p-3.5 flex flex-wrap items-start justify-between gap-2">
+  <header id="main-header" class="fixed top-0 left-0 right-0 z-30 pointer-events-none pt-[max(0.5rem,env(safe-area-inset-top,0px))] pb-1 px-[max(0.625rem,env(safe-area-inset-left,0px))] sm:p-3.5 flex items-start justify-between gap-1.5 sm:gap-2">
     <!-- 左側標題與操作提示（可收合） -->
-    <div id="header-title-card" class="pointer-events-auto bg-slate-900/88 backdrop-blur-md border border-slate-700/80 rounded-2xl px-3 py-2 shadow-xl max-w-md transition-all">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 flex-wrap">
+    <div id="header-title-card" class="pointer-events-auto min-w-0 flex-1 sm:flex-initial sm:max-w-md bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-2xl px-2.5 sm:px-3 py-1.5 sm:py-2 shadow-xl transition-all">
+      <div class="flex items-center justify-between gap-1.5">
+        <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-wrap">
           <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
-          <h1 class="text-xs sm:text-sm font-bold tracking-wide text-white">71 校慶體育館雨備 3D 模擬</h1>
+          <h1 class="text-xs sm:text-sm font-bold tracking-wide text-white truncate">
+            <span class="sm:hidden">71 校慶雨備 3D</span>
+            <span class="hidden sm:inline">71 校慶體育館雨備 3D 模擬</span>
+          </h1>
           <span class="header-collapsible text-[10px] px-1.5 py-0.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-400/30 font-semibold">1F檢錄 · 2F賽場 · 3F看台</span>
         </div>
-        <button id="btn-title-collapse" type="button" class="px-1.5 py-0.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 text-[11px] font-bold shrink-0" title="收合/展開標題說明">▴</button>
+        <button id="btn-title-collapse" type="button" aria-label="收合或展開標題說明" class="min-w-[32px] min-h-[32px] sm:min-w-0 sm:min-h-0 flex items-center justify-center px-1.5 py-0.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 text-[11px] font-bold shrink-0" title="收合/展開標題說明">▴</button>
       </div>
       <p class="header-collapsible text-[10px] sm:text-[11px] text-slate-300 mt-0.5 leading-snug">
         33班休息區(每班24人·792人·16-bit) · 2F 一～六年級趣味賽(中線起跑·3.0m道距) · 全年級進退場動線
       </p>
     </div>
 
-    <!-- 右側工具按鈕組（可收合） -->
-    <div id="header-toolbar-wrap" class="pointer-events-auto flex flex-wrap items-center gap-1.5 sm:gap-2">
-      <!-- 樓層顯示切換 -->
-      <div class="bg-slate-900/88 backdrop-blur-md border border-slate-700/80 rounded-xl p-1 flex items-center gap-1 shadow-lg">
-        <button id="btn-layer-all" class="layer-btn active px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium text-slate-200 border border-transparent transition">
-          全部樓層
+    <!-- 右側動作區（手機端單列精簡＋展開工具選單；桌機維持一字排開） -->
+    <div class="pointer-events-auto shrink-0 flex items-center gap-1.5 sm:gap-2 relative">
+      <!-- 雨備面板開關 -->
+      <button id="btn-rain-panel-toggle" class="min-h-[40px] sm:min-h-0 bg-emerald-700/90 hover:bg-emerald-600 backdrop-blur-md border border-emerald-400/60 rounded-xl px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold text-white flex items-center gap-1.5 shadow-lg transition">
+        <span class="w-2 h-2 rounded-full bg-emerald-300 shrink-0"></span>
+        <span class="sm:hidden">面板</span>
+        <span class="hidden sm:inline">雨備規劃面板</span>
+      </button>
+
+      <!-- 手機專用工具選單開關 -->
+      <button id="btn-mobile-tools" type="button" aria-expanded="false" aria-controls="header-toolbar-wrap" class="sm:hidden min-h-[40px] bg-slate-900/90 hover:bg-slate-800 backdrop-blur-md border border-slate-700/80 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 flex items-center gap-1 shadow-lg transition">
+        <span>工具</span>
+        <span id="mobile-tools-chevron" class="text-[10px] text-slate-400 transition-transform">▾</span>
+      </button>
+
+      <!-- 右側工具按鈕組（手機為下拉浮動卡，桌機為水平工具列） -->
+      <div id="header-toolbar-wrap" class="hidden sm:flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-1.5 sm:gap-2 absolute sm:static top-full right-0 mt-1.5 sm:mt-0 w-60 sm:w-auto p-2.5 sm:p-0 bg-slate-900/95 sm:bg-transparent backdrop-blur-xl sm:backdrop-blur-none border border-slate-700/85 sm:border-0 rounded-2xl sm:rounded-none shadow-2xl sm:shadow-none z-30">
+        <!-- 樓層顯示切換 -->
+        <div class="bg-slate-950/70 sm:bg-slate-900/88 sm:backdrop-blur-md border border-slate-700/80 rounded-xl p-1 grid grid-cols-2 sm:flex items-center gap-1 shadow-lg">
+          <button id="btn-layer-all" class="layer-btn active min-h-[36px] sm:min-h-0 px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium text-slate-200 border border-transparent transition">
+            全部樓層
+          </button>
+          <button id="btn-layer-2f" class="layer-btn min-h-[36px] sm:min-h-0 px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium text-slate-200 border border-transparent transition">
+            僅看 2F 球場
+          </button>
+        </div>
+
+        <!-- 天花板開關 -->
+        <button id="btn-roof-toggle" class="min-h-[40px] sm:min-h-0 bg-slate-800/80 sm:bg-slate-900/88 hover:bg-slate-800 sm:backdrop-blur-md border border-sky-400/60 rounded-xl px-2.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-medium text-slate-200 flex items-center justify-between sm:justify-start gap-1.5 shadow-lg transition">
+          <span class="flex items-center gap-1.5"><span id="roof-dot" class="w-2 h-2 rounded-full bg-sky-400"></span><span>氣樓天花板</span></span>
         </button>
-        <button id="btn-layer-2f" class="layer-btn px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium text-slate-200 border border-transparent transition">
-          僅看 2F 球場
+
+        <!-- 座標拾取開關 -->
+        <button id="btn-picker-toggle" class="min-h-[40px] sm:min-h-0 bg-slate-800/80 sm:bg-slate-900/88 hover:bg-slate-800 sm:backdrop-blur-md border border-slate-700/80 rounded-xl px-2.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-medium text-slate-200 flex items-center justify-between sm:justify-start gap-1.5 shadow-lg transition">
+          <span class="flex items-center gap-1.5"><span id="picker-dot" class="w-2 h-2 rounded-full bg-slate-500"></span><span>座標拾取</span></span>
+        </button>
+
+        <!-- 重置全景 / 原場館圖 / 隱藏介面 -->
+        <div class="grid grid-cols-2 sm:contents gap-1.5">
+          <button id="btn-reset-view" class="min-h-[40px] sm:min-h-0 bg-slate-800/80 sm:bg-slate-900/88 hover:bg-slate-800 sm:backdrop-blur-md border border-slate-700/80 rounded-xl px-2.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-medium text-slate-200 shadow-lg transition">
+            重置全景
+          </button>
+
+          <a href="3d.html" class="min-h-[40px] sm:min-h-0 flex items-center justify-center bg-slate-800/80 sm:bg-slate-900/88 hover:bg-slate-800 sm:backdrop-blur-md border border-slate-700/80 rounded-xl px-2.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-medium text-slate-300 shadow-lg transition">
+            原場館圖
+          </a>
+        </div>
+
+        <button id="btn-zen-toggle" type="button" class="min-h-[40px] sm:min-h-0 bg-slate-800/80 sm:bg-slate-900/88 hover:bg-slate-800 sm:backdrop-blur-md border border-slate-700/80 rounded-xl px-2.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-medium text-slate-300 shadow-lg transition" title="隱藏所有浮動面板">
+          隱藏介面
         </button>
       </div>
-
-      <!-- 雨備面板開關 -->
-      <button id="btn-rain-panel-toggle" class="bg-emerald-700/90 hover:bg-emerald-600 backdrop-blur-md border border-emerald-400/60 rounded-xl px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold text-white flex items-center gap-1.5 shadow-lg transition">
-        <span class="w-2 h-2 rounded-full bg-emerald-300"></span>
-        <span>雨備規劃面板</span>
-      </button>
-
-      <!-- 天花板開關 -->
-      <button id="btn-roof-toggle" class="bg-slate-900/88 hover:bg-slate-800 backdrop-blur-md border border-sky-400/60 rounded-xl px-2.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-medium text-slate-200 flex items-center gap-1.5 shadow-lg transition">
-        <span id="roof-dot" class="w-2 h-2 rounded-full bg-sky-400"></span>
-        <span class="hidden sm:inline">氣樓天花板</span>
-        <span class="sm:hidden">天花板</span>
-      </button>
-
-      <!-- 座標拾取開關 -->
-      <button id="btn-picker-toggle" class="bg-slate-900/88 hover:bg-slate-800 backdrop-blur-md border border-slate-700/80 rounded-xl px-2.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-medium text-slate-200 flex items-center gap-1.5 shadow-lg transition">
-        <span id="picker-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
-        <span class="hidden sm:inline">座標拾取</span>
-        <span class="sm:hidden">座標</span>
-      </button>
-
-      <!-- 重置全景 -->
-      <button id="btn-reset-view" class="bg-slate-900/88 hover:bg-slate-800 backdrop-blur-md border border-slate-700/80 rounded-xl px-2.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-medium text-slate-200 shadow-lg transition">
-        重置全景
-      </button>
-
-      <!-- 返回純淨場館導覽 -->
-      <a href="3d.html" class="bg-slate-900/88 hover:bg-slate-800 backdrop-blur-md border border-slate-700/80 rounded-xl px-2.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-medium text-slate-300 shadow-lg transition">
-        原場館圖
-      </a>
-
-      <!-- 極簡模式（一鍵隱藏全部面板） -->
-      <button id="btn-zen-toggle" type="button" class="bg-slate-900/88 hover:bg-slate-800 backdrop-blur-md border border-slate-700/80 rounded-xl px-2.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-medium text-slate-300 shadow-lg transition" title="隱藏所有浮動面板">
-        隱藏介面
-      </button>
     </div>
   </header>
 
-  <!-- 雨備計劃互動規劃面板 -->
-  <aside id="rain-panel" class="fixed top-20 sm:top-20 left-2.5 sm:left-4 z-20 w-[calc(100vw-1.25rem)] sm:w-96 max-h-[calc(100vh-9.5rem)] flex flex-col bg-slate-900/92 backdrop-blur-md border border-slate-700/85 rounded-2xl shadow-2xl overflow-hidden transition-all">
+  <!-- 手機端底部雙層疊放容器（桌機 sm:contents 自動還原各自 fixed 位置，確保手機端零重疊） -->
+  <div id="mobile-bottom-dock" class="fixed inset-x-0 bottom-0 z-20 pointer-events-none flex flex-col items-center gap-1.5 px-[max(0.625rem,env(safe-area-inset-left,0px))] pb-[max(0.625rem,env(safe-area-inset-bottom,0px))] sm:contents">
+
+  <!-- 雨備計劃互動規劃面板（手機端為底部抽屜緊貼視角列上方；桌機為左側浮動面板） -->
+  <aside id="rain-panel" class="pointer-events-auto w-full max-h-[41dvh] sm:fixed sm:top-28 sm:left-4 sm:z-20 sm:w-96 sm:max-h-[calc(100dvh-11.5rem)] flex flex-col bg-slate-900/92 backdrop-blur-md border border-slate-700/85 rounded-2xl shadow-2xl overflow-hidden transition-all">
+    <!-- 手機端抽屜把手指引（點擊可快速折疊／展開內容） -->
+    <button id="btn-sheet-grab" type="button" aria-label="折疊或展開面板" class="sm:hidden w-full pt-1.5 pb-0.5 flex justify-center bg-slate-950/70">
+      <span class="w-9 h-1 rounded-full bg-slate-600/80"></span>
+    </button>
     <!-- 頁籤切換列（雙頁籤：3F 看台休息區 / 2F 趣味賽與動線） -->
-    <div class="p-2 bg-slate-950/70 border-b border-slate-700/80 flex items-center gap-1">
-      <button data-rp-tab="seating" class="rp-tab-btn active flex-1 py-1.5 px-2 rounded-xl text-[11px] font-bold border border-transparent transition">
+    <div class="px-2 pb-2 pt-1 sm:p-2 bg-slate-950/70 border-b border-slate-700/80 flex items-center gap-1">
+      <button data-rp-tab="seating" class="rp-tab-btn active flex-1 min-h-[38px] sm:min-h-0 py-1.5 px-2 rounded-xl text-[11px] font-bold border border-transparent transition">
         3F 看台休息區
       </button>
-      <button data-rp-tab="funrace" class="rp-tab-btn flex-1 py-1.5 px-2 rounded-xl text-[11px] font-bold text-slate-300 hover:bg-slate-800 border border-transparent transition">
+      <button data-rp-tab="funrace" class="rp-tab-btn flex-1 min-h-[38px] sm:min-h-0 py-1.5 px-2 rounded-xl text-[11px] font-bold text-slate-300 hover:bg-slate-800 border border-transparent transition">
         2F 趣味賽與動線
       </button>
-      <button id="btn-collapse-rain-panel" type="button" class="px-2 py-1 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 text-xs font-bold" title="折疊/展開面板內容">▾</button>
-      <button id="btn-close-rain-panel" type="button" class="px-2 py-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 text-xs font-bold" title="隱藏面板">✕</button>
+      <button id="btn-collapse-rain-panel" type="button" aria-label="折疊或展開面板內容" class="min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0 flex items-center justify-center px-2 py-1 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 text-xs font-bold" title="折疊/展開面板內容">▾</button>
+      <button id="btn-close-rain-panel" type="button" aria-label="關閉面板" class="min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0 flex items-center justify-center px-2 py-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 text-xs font-bold" title="隱藏面板">✕</button>
     </div>
 
     <!-- 頁籤內容區 -->
-    <div id="rain-panel-body" class="p-3 overflow-y-auto space-y-3 text-xs leading-relaxed">
+    <div id="rain-panel-body" class="p-2.5 sm:p-3 overflow-y-auto space-y-2.5 sm:space-y-3 text-xs leading-relaxed min-w-0">
       <!-- TAB 1: 3F 看台休息區（網頁開啟預設顯示） -->
       <section id="rp-tab-seating" class="space-y-2.5">
         <div class="flex items-center justify-between gap-2">
@@ -247,15 +310,15 @@
           </div>
 
           <!-- 播放控制列 -->
-          <div class="flex items-center gap-1.5">
-            <button id="btn-fr-sim-play" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] transition shrink-0">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <button id="btn-fr-sim-play" type="button" class="min-h-[38px] sm:min-h-0 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] transition shrink-0">
               <span id="fr-sim-play-icon">▶</span> <span id="fr-sim-play-label">開始模擬</span>
             </button>
-            <button id="btn-fr-sim-reset" type="button" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-[11px] transition shrink-0">
+            <button id="btn-fr-sim-reset" type="button" class="min-h-[38px] sm:min-h-0 px-2.5 sm:px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-[11px] transition shrink-0">
               重播
             </button>
-            <input id="fr-sim-scrubber" type="range" min="0" max="1000" step="1" value="0" class="flex-1 min-w-[50px] h-1.5 bg-slate-700 rounded-lg accent-emerald-400 cursor-pointer" />
-            <select id="fr-sim-speed" class="bg-slate-800 border border-slate-600 rounded-lg px-1.5 py-1 text-[10px] font-bold text-amber-300">
+            <input id="fr-sim-scrubber" type="range" min="0" max="1000" step="1" value="0" aria-label="模擬時間進度" class="flex-1 min-w-[60px] accent-emerald-400 cursor-pointer" />
+            <select id="fr-sim-speed" aria-label="播放倍速" class="min-h-[38px] sm:min-h-0 bg-slate-800 border border-slate-600 rounded-lg px-2 sm:px-1.5 py-1 text-[11px] sm:text-[10px] font-bold text-amber-300 shrink-0">
               <option value="0.5">0.5x</option>
               <option value="1" selected>1x</option>
               <option value="2">2x</option>
@@ -335,19 +398,40 @@
     </div>
   </aside>
 
+  <!-- 底部快速視角切換列（可收合） -->
+  <nav id="preset-nav" class="w-full sm:fixed sm:bottom-5 sm:left-0 sm:right-0 sm:z-20 pointer-events-none sm:px-3 flex flex-col items-center gap-1.5">
+    <div id="follow-class-bar" class="hidden max-w-full flex-wrap justify-center pointer-events-auto bg-slate-900/92 backdrop-blur-md border border-emerald-400/55 rounded-2xl sm:rounded-full px-2.5 py-1.5 sm:py-1 shadow-xl flex items-center gap-1.5 sm:gap-1">
+      <span id="follow-class-prefix" class="text-[11px] sm:text-[10px] font-bold text-emerald-300 mr-0.5">鏡頭跟隨（一年級）：</span>
+      <button type="button" data-follow-class="0" class="follow-cls-btn active min-w-[34px] min-h-[34px] sm:min-w-0 sm:min-h-0 px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-full text-xs sm:text-[10px] font-bold bg-emerald-600 text-white transition">甲</button>
+      <button type="button" data-follow-class="1" class="follow-cls-btn min-w-[34px] min-h-[34px] sm:min-w-0 sm:min-h-0 px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-full text-xs sm:text-[10px] font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 transition">乙</button>
+      <button type="button" data-follow-class="2" class="follow-cls-btn min-w-[34px] min-h-[34px] sm:min-w-0 sm:min-h-0 px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-full text-xs sm:text-[10px] font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 transition">丙</button>
+      <button type="button" data-follow-class="3" class="follow-cls-btn min-w-[34px] min-h-[34px] sm:min-w-0 sm:min-h-0 px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-full text-xs sm:text-[10px] font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 transition">丁</button>
+      <button type="button" data-follow-class="4" class="follow-cls-btn min-w-[34px] min-h-[34px] sm:min-w-0 sm:min-h-0 px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-full text-xs sm:text-[10px] font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 transition">戊</button>
+      <span class="text-[9px] text-slate-400 ml-1 hidden sm:inline">拖曳旋轉即解除</span>
+    </div>
+    <button id="btn-collapse-presets" type="button" class="min-h-[30px] sm:min-h-0 pointer-events-auto bg-slate-900/88 hover:bg-slate-800 backdrop-blur-md border border-slate-700/80 rounded-full px-3 py-1 text-[10px] font-bold text-slate-300 shadow-lg transition flex items-center gap-1">
+      <span id="preset-collapse-icon">▾</span>
+      <span id="preset-collapse-label">收合視角列</span>
+    </button>
+    <div id="preset-bar" class="pointer-events-auto w-full max-w-full sm:w-auto sm:max-w-5xl mx-auto bg-slate-900/88 backdrop-blur-md border border-slate-700/80 rounded-2xl p-1.5 shadow-2xl flex items-center gap-1.5 overflow-x-auto overscroll-x-contain no-scrollbar transition-all">
+      <!-- 由 JS 動態填入 CAMERA_PRESETS 按鈕 -->
+    </div>
+  </nav>
+  </div>
+
   <!-- 開發者座標拾取面板（預設隱藏，可收合） -->
-  <div id="picker-panel" class="hidden fixed top-20 right-3 sm:right-4 z-20 w-72 sm:w-80 bg-slate-900/92 backdrop-blur-md border border-amber-500/50 rounded-2xl p-3.5 shadow-2xl">
+  <div id="picker-panel" class="hidden fixed top-16 sm:top-20 inset-x-2.5 sm:inset-x-auto sm:right-4 z-30 sm:w-80 bg-slate-900/94 backdrop-blur-md border border-amber-500/50 rounded-2xl p-3.5 shadow-2xl">
     <div class="flex items-center justify-between border-b border-slate-700/80 pb-2 mb-2 gap-1.5">
       <span class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
         <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
         座標拾取模式
       </span>
       <div class="flex items-center gap-1">
-        <button id="btn-copy-coord" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] px-2 py-1 rounded-lg transition">
+        <button id="btn-copy-coord" class="min-h-[34px] sm:min-h-0 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] px-2.5 py-1 rounded-lg transition">
           複製參數
         </button>
-        <button id="btn-collapse-picker" type="button" class="px-1.5 py-0.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 text-xs font-bold" title="收合/展開">▾</button>
-        <button id="btn-close-picker" type="button" class="px-1.5 py-0.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 text-xs font-bold" title="關閉">✕</button>
+        <button id="btn-collapse-picker" type="button" aria-label="收合或展開座標面板" class="min-w-[34px] min-h-[34px] sm:min-w-0 sm:min-h-0 flex items-center justify-center px-1.5 py-0.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 text-xs font-bold" title="收合/展開">▾</button>
+        <button id="btn-close-picker" type="button" aria-label="關閉座標面板" class="min-w-[34px] min-h-[34px] sm:min-w-0 sm:min-h-0 flex items-center justify-center px-1.5 py-0.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 text-xs font-bold" title="關閉">✕</button>
       </div>
     </div>
     <div id="picker-panel-body">
@@ -355,26 +439,6 @@
       <pre id="picker-output" class="bg-slate-950/90 border border-slate-800 rounded-xl p-2.5 text-[11px] text-emerald-300 font-mono overflow-x-auto leading-relaxed">尚未點擊任何位置</pre>
     </div>
   </div>
-
-  <!-- 底部快速視角切換列（可收合） -->
-  <nav id="preset-nav" class="fixed bottom-3 sm:bottom-5 left-0 right-0 z-20 pointer-events-none px-3 flex flex-col items-center gap-1.5">
-    <div id="follow-class-bar" class="hidden pointer-events-auto bg-slate-900/92 backdrop-blur-md border border-emerald-400/55 rounded-full px-2.5 py-1 shadow-xl flex items-center gap-1">
-      <span id="follow-class-prefix" class="text-[10px] font-bold text-emerald-300 mr-0.5">鏡頭跟隨（一年級）：</span>
-      <button type="button" data-follow-class="0" class="follow-cls-btn active px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white transition">甲</button>
-      <button type="button" data-follow-class="1" class="follow-cls-btn px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 transition">乙</button>
-      <button type="button" data-follow-class="2" class="follow-cls-btn px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 transition">丙</button>
-      <button type="button" data-follow-class="3" class="follow-cls-btn px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 transition">丁</button>
-      <button type="button" data-follow-class="4" class="follow-cls-btn px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 transition">戊</button>
-      <span class="text-[9px] text-slate-400 ml-1 hidden sm:inline">拖曳旋轉即解除</span>
-    </div>
-    <button id="btn-collapse-presets" type="button" class="pointer-events-auto bg-slate-900/88 hover:bg-slate-800 backdrop-blur-md border border-slate-700/80 rounded-full px-3 py-1 text-[10px] font-bold text-slate-300 shadow-lg transition flex items-center gap-1">
-      <span id="preset-collapse-icon">▾</span>
-      <span id="preset-collapse-label">收合視角列</span>
-    </button>
-    <div id="preset-bar" class="pointer-events-auto mx-auto max-w-5xl bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-2xl p-1.5 shadow-2xl flex items-center gap-1.5 overflow-x-auto no-scrollbar transition-all">
-      <!-- 由 JS 動態填入 CAMERA_PRESETS 按鈕 -->
-    </div>
-  </nav>
 
   <script type="module">
     import * as THREE from 'three';
@@ -4701,7 +4765,7 @@
         list.forEach((entry) => {
           const b = document.createElement('button');
           const active = selectedSeatClass === entry.name;
-          b.className = `py-1 px-1 rounded-lg text-[10px] font-bold border transition ${active ? 'border-amber-400 bg-amber-500/25 text-amber-200' : 'border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-700'}`;
+          b.className = `min-h-[34px] sm:min-h-0 py-1 px-1 rounded-lg text-[11px] sm:text-[10px] font-bold border transition ${active ? 'border-amber-400 bg-amber-500/25 text-amber-200' : 'border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-700'}`;
           b.textContent = entry.name;
           b.title = `${entry.name}：${entry.count}人 / 可用${entry.capacity}席`;
           b.addEventListener('click', () => {
@@ -4715,7 +4779,7 @@
       };
 
       const allGradeBtn = document.createElement('button');
-      allGradeBtn.className = 'rp-grade-btn active px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700';
+      allGradeBtn.className = 'rp-grade-btn active min-h-[34px] sm:min-h-0 px-2.5 sm:px-2 py-1 rounded-lg text-[11px] sm:text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700';
       allGradeBtn.textContent = '全校33班';
       allGradeBtn.addEventListener('click', () => {
         selectedSeatGrade = null; selectedSeatClass = null;
@@ -4729,7 +4793,7 @@
       [0, 1, 2, 3, 4, 5, 6].forEach((g) => {
         const meta = GRADE_META[g];
         const b = document.createElement('button');
-        b.className = 'rp-grade-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700 flex items-center gap-1';
+        b.className = 'rp-grade-btn min-h-[34px] sm:min-h-0 px-2.5 sm:px-2 py-1 rounded-lg text-[11px] sm:text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700 flex items-center gap-1';
         b.innerHTML = `<span class="w-2 h-2 rounded-full" style="background:${meta.color}"></span><span>${meta.label}</span>`;
         b.addEventListener('click', () => {
           selectedSeatGrade = g; selectedSeatClass = null;
@@ -4758,7 +4822,7 @@
       const eventsList = [{ id: 0, label: '0. 無（純 2F 球場）' }, ...Object.values(FUNRACE_EVENTS).map((ev) => ({ id: ev.id, label: `${ev.id}. ${ev.title}` }))];
       eventsList.forEach((item) => {
         const b = document.createElement('button');
-        b.className = 'fr-event-btn text-left px-2 py-1.5 rounded-xl text-[11px] font-bold border border-slate-700/80 bg-slate-800/80 text-slate-200 hover:bg-slate-700 transition truncate';
+        b.className = 'fr-event-btn min-w-0 min-h-[38px] sm:min-h-0 text-left px-2.5 sm:px-2 py-1.5 rounded-xl text-[11px] font-bold border border-slate-700/80 bg-slate-800/80 text-slate-200 hover:bg-slate-700 transition truncate';
         b.dataset.eventId = String(item.id);
         b.textContent = item.label;
         b.addEventListener('click', () => {
@@ -4903,7 +4967,7 @@
     function initUI() {
       CAMERA_PRESETS.forEach((preset, idx) => {
         const btn = document.createElement('button');
-        btn.className = `preset-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-200 border border-slate-700/70 hover:bg-slate-800 transition ${idx === 0 ? 'active' : ''}`;
+        btn.className = `preset-btn shrink-0 whitespace-nowrap min-h-[38px] sm:min-h-0 px-3 sm:px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-200 border border-slate-700/70 hover:bg-slate-800 transition ${idx === 0 ? 'active' : ''}`;
         btn.dataset.id = preset.id;
         btn.textContent = preset.label;
         btn.addEventListener('click', () => {
@@ -4964,6 +5028,7 @@
         if (!isPickerMode) {
           pickerMarker.visible = false;
         }
+        setMobileToolsOpen(false);
       });
 
       btnCopyCoord.addEventListener('click', async () => {
@@ -4980,17 +5045,53 @@
 
       btnResetView.addEventListener('click', () => {
         flyToCamera(CAMERA_PRESETS[0].cameraPos, CAMERA_PRESETS[0].lookAt, CAMERA_PRESETS[0].id);
+        setMobileToolsOpen(false);
       });
 
       // 面板收合與極簡模式控制
       const btnTitleCollapse = document.getElementById('btn-title-collapse');
       const titleEls = document.querySelectorAll('.header-collapsible');
-      let isTitleCollapsed = false;
-      btnTitleCollapse.addEventListener('click', () => {
-        isTitleCollapsed = !isTitleCollapsed;
+      let isTitleCollapsed = window.innerWidth < 640;
+      const syncTitleCollapse = () => {
         titleEls.forEach((el) => el.classList.toggle('hidden', isTitleCollapsed));
         btnTitleCollapse.textContent = isTitleCollapsed ? '▾' : '▴';
+        btnTitleCollapse.setAttribute('aria-expanded', String(!isTitleCollapsed));
+      };
+      syncTitleCollapse();
+      btnTitleCollapse.addEventListener('click', () => {
+        isTitleCollapsed = !isTitleCollapsed;
+        syncTitleCollapse();
       });
+
+      // 手機端「工具 ▾」下拉選單控制
+      const btnMobileTools = document.getElementById('btn-mobile-tools');
+      const mobileToolsChevron = document.getElementById('mobile-tools-chevron');
+      const headerToolbarWrap = document.getElementById('header-toolbar-wrap');
+      let isMobileToolsOpen = false;
+      const setMobileToolsOpen = (open) => {
+        isMobileToolsOpen = open;
+        if (!headerToolbarWrap || !btnMobileTools) return;
+        headerToolbarWrap.classList.toggle('hidden', !open);
+        headerToolbarWrap.classList.toggle('flex', open);
+        btnMobileTools.setAttribute('aria-expanded', String(open));
+        if (mobileToolsChevron) mobileToolsChevron.style.transform = open ? 'rotate(180deg)' : '';
+      };
+      if (btnMobileTools) {
+        btnMobileTools.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setMobileToolsOpen(!isMobileToolsOpen);
+        });
+        document.addEventListener('pointerdown', (e) => {
+          if (isMobileToolsOpen && !headerToolbarWrap.contains(e.target) && !btnMobileTools.contains(e.target)) {
+            setMobileToolsOpen(false);
+          }
+        });
+      }
+      const btnSheetGrab = document.getElementById('btn-sheet-grab');
+      const rainCollapseBtn = document.getElementById('btn-collapse-rain-panel');
+      if (btnSheetGrab && rainCollapseBtn) {
+        btnSheetGrab.addEventListener('click', () => rainCollapseBtn.click());
+      }
 
       const btnCollapsePresets = document.getElementById('btn-collapse-presets');
       const presetCollapseIcon = document.getElementById('preset-collapse-icon');
@@ -5030,6 +5131,7 @@
       let wasPickerOpenBeforeZen = false;
       const setZenMode = (zen) => {
         if (zen) {
+          setMobileToolsOpen(false);
           wasRainPanelOpenBeforeZen = !rainPanelEl.classList.contains('hidden');
           wasPickerOpenBeforeZen = !pickerPanel.classList.contains('hidden');
           mainHeader.classList.add('hidden');
