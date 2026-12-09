@@ -10,6 +10,10 @@
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
     }
+    :root {
+      --funrace-dock-offset: 0px;
+      --funrace-dock-h: 0px;
+    }
     html, body {
       margin: 0;
       padding: 0;
@@ -37,84 +41,106 @@
       overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
     }
+    #rain-panel.rp-mini-mode #rain-panel-body {
+      display: none;
+    }
     @media (min-width: 640px) {
       #rain-panel {
         width: 24rem;
         background-color: rgba(15, 23, 42, 0.92);
-      }
-      #rain-panel.rp-mini-mode #rain-panel-body {
-        display: none;
+        max-height: calc(100dvh - var(--funrace-dock-h, 0px) - 9.5rem);
       }
     }
     @media (max-width: 639px) {
       #rain-panel.rp-mini-mode {
         background-color: rgba(15, 23, 42, 0.78);
       }
-      #rain-panel.rp-mini-mode[data-active-tab="seating"] #rain-panel-body {
-        display: none;
-      }
-      #rain-panel.rp-mini-mode[data-active-tab="funrace"] #rain-panel-body {
-        padding: 0.4rem 0.5rem 0.5rem;
-        overflow: visible;
-      }
-      #rain-panel.rp-mini-mode[data-active-tab="funrace"] #rp-tab-funrace > :not(#fr-sim-controls) {
-        display: none;
-      }
-      #rain-panel.rp-mini-mode #fr-sim-controls {
-        padding: 0.45rem 0.5rem;
-        background-color: rgba(2, 6, 23, 0.45);
-        border-color: rgba(34, 211, 238, 0.28);
-      }
-      #rain-panel.rp-mini-mode #fr-sim-controls > * + * {
-        margin-top: 0.35rem;
-      }
-      #rain-panel.rp-mini-mode #unified-flow-bind-hint,
-      #rain-panel.rp-mini-mode #flow-only-scen-row,
-      #rain-panel.rp-mini-mode #fr-sim-status {
-        display: none !important;
-      }
-      #rain-panel.rp-mini-mode #fr-phase-title {
-        display: none;
-      }
-      #rain-panel.rp-mini-mode #fr-mini-event-pill {
-        display: inline-flex;
+    }
+    .bottom-dock-safe {
+      bottom: max(0.625rem, env(safe-area-inset-bottom, 0px));
+    }
+    #preset-nav {
+      bottom: var(--funrace-dock-offset, 0px);
+      transition: bottom 0.25s ease;
+    }
+    @media (min-width: 640px) {
+      #preset-nav {
+        bottom: var(--funrace-dock-offset, 1.25rem);
       }
     }
-    #fr-sim-scrubber {
+    input[type="range"].timeline-scrubber {
+      --slider-track-size: 0.375rem;
+      --slider-thumb-size: 1rem;
+      --slider-track-color: rgba(51, 65, 85, 0.92);
+      --slider-fill-color: #34d399;
+      --slider-thumb-color: #f8fafc;
+      --slider-progress: 0%;
       -webkit-appearance: none;
       appearance: none;
-      background: transparent;
-      height: 32px;
+      inline-size: 100%;
+      min-inline-size: 0;
+      block-size: 2rem;
       margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      touch-action: none;
     }
-    #fr-sim-scrubber::-webkit-slider-runnable-track {
-      height: 6px;
-      border-radius: 9999px;
-      background: #334155;
+    @media (pointer: coarse) {
+      input[type="range"].timeline-scrubber {
+        --slider-thumb-size: 1.15rem;
+        block-size: 2.35rem;
+      }
     }
-    #fr-sim-scrubber::-webkit-slider-thumb {
+    input[type="range"].timeline-scrubber::-webkit-slider-runnable-track {
+      block-size: var(--slider-track-size);
+      border: 0;
+      border-radius: 999px;
+      background: linear-gradient(
+        to right,
+        var(--slider-fill-color) var(--slider-progress),
+        var(--slider-track-color) var(--slider-progress)
+      );
+    }
+    input[type="range"].timeline-scrubber::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 18px;
-      height: 18px;
-      border-radius: 9999px;
-      background: #34d399;
-      border: 2px solid #ffffff;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
-      margin-top: -6px;
+      inline-size: var(--slider-thumb-size);
+      block-size: var(--slider-thumb-size);
+      margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+      border: 2px solid var(--slider-fill-color);
+      border-radius: 50%;
+      background: var(--slider-thumb-color);
+      box-shadow: 0 1px 6px rgba(2, 6, 23, 0.65);
+      transition: transform 0.12s ease;
     }
-    #fr-sim-scrubber::-moz-range-track {
-      height: 6px;
-      border-radius: 9999px;
-      background: #334155;
+    input[type="range"].timeline-scrubber:active::-webkit-slider-thumb {
+      transform: scale(1.16);
     }
-    #fr-sim-scrubber::-moz-range-thumb {
-      width: 18px;
-      height: 18px;
-      border-radius: 9999px;
-      background: #34d399;
-      border: 2px solid #ffffff;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    input[type="range"].timeline-scrubber::-moz-range-track {
+      block-size: var(--slider-track-size);
+      border: 0;
+      border-radius: 999px;
+      background: var(--slider-track-color);
+    }
+    input[type="range"].timeline-scrubber::-moz-range-progress {
+      block-size: var(--slider-track-size);
+      border-radius: 999px;
+      background: var(--slider-fill-color);
+    }
+    input[type="range"].timeline-scrubber::-moz-range-thumb {
+      inline-size: var(--slider-thumb-size);
+      block-size: var(--slider-thumb-size);
+      border: 2px solid var(--slider-fill-color);
+      border-radius: 50%;
+      background: var(--slider-thumb-color);
+      box-shadow: 0 1px 6px rgba(2, 6, 23, 0.65);
+    }
+    input[type="range"].timeline-scrubber:focus-visible {
+      outline: 2px solid var(--slider-fill-color);
+      outline-offset: 2px;
+      border-radius: 999px;
     }
     .no-scrollbar::-webkit-scrollbar {
       display: none;
@@ -320,58 +346,24 @@
         <!-- 1. 1～6 年級獨立選擇鈕（只跑該年級 120 人全流程） -->
         <div id="rp-funrace-buttons" class="grid grid-cols-2 gap-1.5"></div>
 
-        <!-- 2. 階段獨立時間軸播放器（僅顯示目前所在階段的時間與進度） -->
-        <div id="fr-sim-controls" class="p-2.5 rounded-xl bg-slate-950/80 border border-cyan-500/35 space-y-2">
-          <div class="flex items-center justify-between gap-2 min-w-0">
-            <span id="fr-phase-title" class="font-bold text-cyan-300 text-[11px] truncate">① 離座進場階段</span>
-            <button id="fr-mini-event-pill" type="button" class="hidden items-center gap-1 min-w-0 max-w-[65%] px-2 py-0.5 rounded-lg bg-slate-800/90 border border-slate-600/70 text-[11px] font-bold text-emerald-300 truncate">
-              <span id="fr-mini-event-label" class="truncate">1. 一年級｜螞蟻搬豆</span>
-              <span class="text-[9px] text-slate-400 shrink-0">▾換</span>
-            </button>
-            <span id="fr-sim-time-label" class="font-mono text-[10px] text-slate-300 shrink-0">00:00 / 00:38</span>
-          </div>
-
-          <div id="unified-flow-bind-hint" class="text-[10px] text-amber-300/95 bg-slate-900/85 px-2 py-1 rounded-lg border border-slate-800">
-            動線連動（120人）：南看台離座 → 南東/南西梯下2F → 賽後回座位坐好
-          </div>
-
-          <!-- 若選 0 純球場，顯示 1~6 年級純動線按鈕 -->
-          <div id="flow-only-scen-row" class="hidden grid grid-cols-3 gap-1">
-            <button data-flow-grade="1" class="flow-scen-btn active py-1 px-1 rounded-lg bg-slate-800 text-slate-200 font-bold text-[10px] border border-slate-700 transition">一年級</button>
-            <button data-flow-grade="2" class="flow-scen-btn py-1 px-1 rounded-lg bg-slate-800 text-slate-200 font-bold text-[10px] border border-slate-700 transition">二年級</button>
-            <button data-flow-grade="3" class="flow-scen-btn py-1 px-1 rounded-lg bg-slate-800 text-slate-200 font-bold text-[10px] border border-slate-700 transition">三年級</button>
-            <button data-flow-grade="4" class="flow-scen-btn py-1 px-1 rounded-lg bg-slate-800 text-slate-200 font-bold text-[10px] border border-slate-700 transition">四年級</button>
-            <button data-flow-grade="5" class="flow-scen-btn py-1 px-1 rounded-lg bg-slate-800 text-slate-200 font-bold text-[10px] border border-slate-700 transition">五年級</button>
-            <button data-flow-grade="6" class="flow-scen-btn py-1 px-1 rounded-lg bg-slate-800 text-slate-200 font-bold text-[10px] border border-slate-700 transition">六年級</button>
-          </div>
-
-          <!-- 三階段切換按鈕（點選即切換該階段並僅顯示該階段時間） -->
-          <div id="unified-phase-jump-row" class="grid grid-cols-3 gap-1">
-            <button type="button" data-phase-jump="entry" class="phase-jump-btn active py-1 px-1.5 rounded-lg bg-slate-800 text-slate-200 font-bold text-[10px] border border-slate-700 transition">① 離座進場</button>
-            <button type="button" data-phase-jump="race" class="phase-jump-btn py-1 px-1.5 rounded-lg bg-slate-800 text-slate-200 font-bold text-[10px] border border-slate-700 transition">② 2F 比賽</button>
-            <button type="button" data-phase-jump="exit" class="phase-jump-btn py-1 px-1.5 rounded-lg bg-slate-800 text-slate-200 font-bold text-[10px] border border-slate-700 transition">③ 退場回座</button>
-          </div>
-
-          <!-- 播放控制列 -->
-          <div class="flex items-center gap-1.5 min-w-0">
-            <button id="btn-fr-sim-play" type="button" class="min-h-[38px] sm:min-h-0 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] transition shrink-0">
-              <span id="fr-sim-play-icon">▶</span> <span id="fr-sim-play-label">開始模擬</span>
-            </button>
-            <button id="btn-fr-sim-reset" type="button" class="min-h-[38px] sm:min-h-0 px-2.5 sm:px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-[11px] transition shrink-0">
-              重播
-            </button>
-            <input id="fr-sim-scrubber" type="range" min="0" max="1000" step="1" value="0" aria-label="模擬時間進度" class="flex-1 min-w-[60px] accent-emerald-400 cursor-pointer" />
-            <select id="fr-sim-speed" aria-label="播放倍速" class="min-h-[38px] sm:min-h-0 bg-slate-800 border border-slate-600 rounded-lg px-2 sm:px-1.5 py-1 text-[11px] sm:text-[10px] font-bold text-amber-300 shrink-0">
-              <option value="0.5">0.5x</option>
-              <option value="1" selected>1x</option>
-              <option value="2">2x</option>
-            </select>
-          </div>
-
-          <div id="fr-sim-status" class="text-[11px] text-amber-200 bg-slate-900/90 px-2 py-1.5 rounded-lg border border-slate-800 leading-snug">
-            待命中
-          </div>
+        <!-- 若選 0 純球場，顯示 1~6 年級純動線按鈕 -->
+        <div id="flow-only-scen-row" class="hidden grid grid-cols-3 gap-1">
+          <button data-flow-grade="1" class="flow-scen-btn active py-1 px-1 rounded-lg bg-slate-800 text-slate-200 font-bold text-[10px] border border-slate-700 transition">一年級</button>
+          <button data-flow-grade="2" class="flow-scen-btn py-1 px-1 rounded-lg bg-slate-800 text-slate-200 font-bold text-[10px] border border-slate-700 transition">二年級</button>
+          <button data-flow-grade="3" class="flow-scen-btn py-1 px-1 rounded-lg bg-slate-800 text-slate-200 font-bold text-[10px] border border-slate-700 transition">三年級</button>
+          <button data-flow-grade="4" class="flow-scen-btn py-1 px-1 rounded-lg bg-slate-800 text-slate-200 font-bold text-[10px] border border-slate-700 transition">四年級</button>
+          <button data-flow-grade="5" class="flow-scen-btn py-1 px-1 rounded-lg bg-slate-800 text-slate-200 font-bold text-[10px] border border-slate-700 transition">五年級</button>
+          <button data-flow-grade="6" class="flow-scen-btn py-1 px-1 rounded-lg bg-slate-800 text-slate-200 font-bold text-[10px] border border-slate-700 transition">六年級</button>
         </div>
+
+        <div id="unified-flow-bind-hint" class="text-[10px] text-amber-300/95 bg-slate-900/85 px-2.5 py-1.5 rounded-xl border border-slate-800">
+          動線連動（120人）：南看台離座 → 南東/南西梯下2F → 賽後回座位坐好
+        </div>
+
+        <button id="btn-reopen-funrace-dock" type="button" class="hidden w-full min-h-[38px] sm:min-h-0 px-3 py-1.5 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/45 text-emerald-200 font-bold text-[11px] flex items-center justify-center gap-1.5 transition">
+          <span>▶</span>
+          <span>顯示下方模擬時間軸控制列</span>
+        </button>
 
         <!-- 3. 可折疊：賽事人數、器材與規則 -->
         <details id="rp-acc-detail" class="rp-accordion rounded-xl bg-slate-800/75 border border-slate-700/80 overflow-hidden">
@@ -446,8 +438,136 @@
   </aside>
   </div>
 
+  <!-- 底部中央：趣味競賽與進退場動線整合控制列（可展開三階段面板 / 收合為迷你控制條） -->
+  <div
+    id="funrace-dock"
+    class="hidden bottom-dock-safe fixed left-1/2 -translate-x-1/2 z-30 w-[calc(100vw-1rem)] max-w-[660px] bg-slate-900/92 backdrop-blur-xl border border-emerald-400/35 rounded-2xl shadow-2xl p-2.5 sm:p-3 transition-[transform,opacity] duration-300"
+  >
+    <div class="flex items-center justify-between gap-1.5 sm:gap-2 min-w-0">
+      <!-- 三階段切換鈕（展開時顯示） -->
+      <div id="unified-phase-jump-row" class="grid grid-cols-3 gap-0.5 flex-1 sm:flex-none rounded-xl bg-slate-800/90 border border-white/15 p-0.5 min-w-0">
+        <button type="button" data-phase-jump="entry" class="phase-jump-btn active min-h-[34px] sm:min-h-0 px-1.5 sm:px-2.5 py-1 rounded-lg text-[11px] font-bold transition whitespace-nowrap text-center">① 離座進場</button>
+        <button type="button" data-phase-jump="race" class="phase-jump-btn min-h-[34px] sm:min-h-0 px-1.5 sm:px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white transition whitespace-nowrap text-center">② 2F 比賽</button>
+        <button type="button" data-phase-jump="exit" class="phase-jump-btn min-h-[34px] sm:min-h-0 px-1.5 sm:px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white transition whitespace-nowrap text-center">③ 退場回座</button>
+      </div>
+
+      <!-- 迷你收合列專用快捷播放與時間（收合時顯示） -->
+      <div id="fr-mini-controls" class="hidden flex-1 items-center justify-between sm:justify-end gap-1.5 min-w-0">
+        <div class="flex items-center gap-1 min-w-0">
+          <span id="fr-stage-mini-badge" class="px-2 py-1 rounded-lg bg-emerald-600/30 border border-emerald-400/40 text-[11px] font-bold text-emerald-200 whitespace-nowrap shrink-0">① 進場</span>
+          <button
+            id="btn-fr-open-panel-mini"
+            type="button"
+            class="min-h-[32px] px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/15 text-[11px] font-bold text-slate-100 whitespace-nowrap shrink-0 active:scale-95 transition"
+            title="開啟或收合趣味競賽項目與設定面板"
+          ><span id="fr-dock-grade-mini">1年級</span></button>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button
+            id="btn-fr-play-mini"
+            type="button"
+            class="min-h-[32px] px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1 active:scale-95 transition shrink-0 whitespace-nowrap"
+          >
+            <span id="fr-play-icon-mini">▶</span>
+            <span id="fr-play-label-mini">開始</span>
+          </button>
+          <span id="fr-time-label-mini" class="text-[11px] font-mono text-emerald-200 tabular-nums shrink-0">00:00</span>
+        </div>
+      </div>
+
+      <!-- 桌面版右側狀態摘要（展開時顯示於 sm 以上） -->
+      <span id="fr-sim-status-desktop" class="hidden sm:block flex-1 text-xs font-medium text-emerald-100/90 truncate px-1">待命中</span>
+
+      <div class="flex items-center gap-1 shrink-0">
+        <button
+          id="btn-fr-dock-collapse"
+          type="button"
+          class="min-h-[34px] sm:min-h-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-white/15 text-slate-200 active:scale-95 transition flex items-center gap-1 shrink-0 whitespace-nowrap"
+          title="收合或展開模擬控制面板"
+        >
+          <span id="fr-dock-collapse-text">收合</span>
+          <span id="fr-dock-collapse-icon" class="text-[10px] leading-none">▾</span>
+        </button>
+        <button
+          id="btn-fr-dock-exit-mini"
+          type="button"
+          aria-label="關閉模擬控制列"
+          class="hidden min-w-[32px] min-h-[32px] px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-rose-900/70 border border-white/15 hover:border-rose-400/50 text-slate-300 hover:text-rose-200 active:scale-95 transition shrink-0 whitespace-nowrap"
+          title="隱藏底部模擬控制列"
+        >✕</button>
+      </div>
+    </div>
+
+    <div id="fr-dock-body" class="mt-2 space-y-2">
+      <div class="sm:hidden px-2.5 py-1.5 rounded-xl bg-slate-800/75 border border-emerald-400/15">
+        <p id="fr-sim-status" class="text-[11px] leading-snug font-medium text-emerald-100/90">待命中</p>
+      </div>
+
+      <div class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2">
+        <button
+          id="btn-fr-open-panel"
+          type="button"
+          class="order-2 sm:order-1 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-emerald-400/40 text-emerald-200 text-xs font-bold flex items-center gap-1 active:scale-95 transition shrink-0 whitespace-nowrap min-h-[38px] sm:min-h-0"
+          title="開啟或收合趣味競賽項目與設定面板"
+        >
+          <span id="fr-dock-grade-label">1年級</span>
+          <span class="text-[10px] opacity-80" aria-hidden="true">⚙</span>
+        </button>
+
+        <button
+          id="btn-fr-sim-play"
+          type="button"
+          class="order-3 sm:order-2 flex-1 sm:flex-none px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-1 shadow-lg active:scale-95 transition shrink-0 whitespace-nowrap min-h-[38px] sm:min-h-0"
+        >
+          <span id="fr-sim-play-icon">▶</span>
+          <span id="fr-sim-play-label">開始模擬</span>
+        </button>
+
+        <button
+          id="btn-fr-sim-reset"
+          type="button"
+          class="order-4 sm:order-3 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 text-xs font-semibold active:scale-95 transition shrink-0 whitespace-nowrap min-h-[38px] sm:min-h-0"
+        >重播</button>
+
+        <div class="order-1 sm:order-4 w-full sm:w-auto sm:flex-1 flex items-center gap-2 min-w-0 bg-slate-800/45 sm:bg-transparent rounded-xl px-2 sm:px-0 py-0.5 sm:py-0 border border-white/10 sm:border-0">
+          <input
+            id="fr-sim-scrubber"
+            type="range"
+            min="0"
+            max="1000"
+            step="1"
+            value="0"
+            style="--slider-fill-color:#34d399;"
+            class="timeline-scrubber flex-1"
+            aria-label="趣味競賽模擬時間軸"
+          />
+          <span id="fr-sim-time-label" class="text-[11px] font-mono text-emerald-200 tabular-nums whitespace-nowrap shrink-0">00:00 / 00:38</span>
+        </div>
+
+        <select
+          id="fr-sim-speed"
+          aria-label="播放倍速"
+          class="order-5 sm:order-5 bg-slate-800 border border-white/15 rounded-xl px-2 py-1.5 sm:py-1 text-[11px] font-mono font-bold text-amber-300 focus:outline-none cursor-pointer shrink-0 min-h-[38px] sm:min-h-0"
+        >
+          <option value="0.5">0.5x</option>
+          <option value="1" selected>1.0x</option>
+          <option value="1.5">1.5x</option>
+          <option value="2">2.0x</option>
+        </select>
+
+        <button
+          id="btn-fr-dock-exit"
+          type="button"
+          aria-label="關閉模擬控制列"
+          class="order-6 sm:order-6 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-900/70 border border-white/15 hover:border-rose-400/50 text-slate-300 hover:text-rose-200 text-xs font-semibold active:scale-95 transition shrink-0 whitespace-nowrap min-h-[38px] sm:min-h-0"
+          title="隱藏底部模擬控制列"
+        >✕</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 底部快速視角切換列（可收合） -->
-  <nav id="preset-nav" class="fixed bottom-0 left-0 right-0 sm:bottom-5 z-20 pointer-events-none px-[max(0.625rem,env(safe-area-inset-left,0px))] pb-[max(0.625rem,env(safe-area-inset-bottom,0px))] sm:pb-0 sm:px-3 flex flex-col items-center gap-1.5">
+  <nav id="preset-nav" class="fixed left-0 right-0 z-20 pointer-events-none px-[max(0.625rem,env(safe-area-inset-left,0px))] pb-[max(0.625rem,env(safe-area-inset-bottom,0px))] sm:pb-0 sm:px-3 flex flex-col items-center gap-1.5">
     <div id="follow-class-bar" class="hidden max-w-full flex-wrap justify-center pointer-events-auto bg-slate-900/92 backdrop-blur-md border border-emerald-400/55 rounded-2xl sm:rounded-full px-2.5 py-1.5 sm:py-1 shadow-xl flex items-center gap-1.5 sm:gap-1">
       <span id="follow-class-prefix" class="text-[11px] sm:text-[10px] font-bold text-emerald-300 mr-0.5">鏡頭跟隨（一年級）：</span>
       <button type="button" data-follow-class="0" class="follow-cls-btn active min-w-[34px] min-h-[34px] sm:min-w-0 sm:min-h-0 px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-full text-xs sm:text-[10px] font-bold bg-emerald-600 text-white transition">甲</button>
@@ -467,7 +587,7 @@
   </nav>
 
   <!-- 開發者座標拾取面板（預設隱藏，可收合） -->
-  <div id="picker-panel" class="hidden fixed bottom-24 sm:bottom-auto sm:top-20 inset-x-2.5 sm:inset-x-auto sm:right-4 z-30 sm:w-80 bg-slate-900/94 backdrop-blur-md border border-amber-500/50 rounded-2xl p-3.5 shadow-2xl">
+  <div id="picker-panel" class="hidden fixed top-28 sm:top-20 inset-x-2.5 sm:inset-x-auto sm:right-4 z-30 sm:w-80 bg-slate-900/94 backdrop-blur-md border border-amber-500/50 rounded-2xl p-3.5 shadow-2xl">
     <div class="flex items-center justify-between border-b border-slate-700/80 pb-2 mb-2 gap-1.5">
       <span class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
         <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
@@ -650,6 +770,9 @@
     let isCameraFollow = false;
     let followClassIdx = 0; // 0=甲 .. 4=戊
     let isPresetsCollapsed = false;
+    let isFunRaceDockOpen = false;
+    let isFunRaceDockCollapsed = false;
+    let applyPresetsCollapsed = null;
     const _followCamGoal = new THREE.Vector3();
     const _followTargetGoal = new THREE.Vector3();
 
@@ -3860,23 +3983,32 @@
         }
       }
 
+      const ratio = dur > 0 ? Math.max(0, Math.min(1, phaseTime / dur)) : 0;
       const scrubber = document.getElementById('fr-sim-scrubber');
-      if (scrubber) scrubber.value = String(dur > 0 ? Math.round((phaseTime / dur) * 1000) : 0);
+      if (scrubber) {
+        scrubber.value = String(Math.round(ratio * 1000));
+        scrubber.style.setProperty('--slider-progress', `${(ratio * 100).toFixed(2)}%`);
+      }
       const timeLbl = document.getElementById('fr-sim-time-label');
       if (timeLbl) timeLbl.textContent = `${formatTimeMMSS(phaseTime)} / ${formatTimeMMSS(dur)}`;
-      const phaseTitleEl = document.getElementById('fr-phase-title');
-      if (phaseTitleEl) {
-        phaseTitleEl.textContent = currentUnifiedPhase === 'entry'
-          ? '① 離座進場階段'
-          : (currentUnifiedPhase === 'race' ? '② 2F 趣味競賽階段' : '③ 退場回座階段');
+      const miniTimeLbl = document.getElementById('fr-time-label-mini');
+      if (miniTimeLbl) miniTimeLbl.textContent = formatTimeMMSS(phaseTime);
+      const miniBadge = document.getElementById('fr-stage-mini-badge');
+      if (miniBadge) {
+        miniBadge.textContent = currentUnifiedPhase === 'entry'
+          ? '① 進場'
+          : (currentUnifiedPhase === 'race' ? '② 比賽' : (activeFunRaceId === 0 ? '② 退場' : '③ 退場'));
       }
       const statusEl = document.getElementById('fr-sim-status');
       if (statusEl && statusMsg) statusEl.textContent = statusMsg;
+      const statusDesktopEl = document.getElementById('fr-sim-status-desktop');
+      if (statusDesktopEl && statusMsg) statusDesktopEl.textContent = statusMsg;
 
       document.querySelectorAll('.phase-jump-btn').forEach((btn) => {
         const p = btn.dataset.phaseJump;
-        btn.classList.toggle('active', p === currentUnifiedPhase);
-        btn.classList.toggle('bg-slate-800', p !== currentUnifiedPhase);
+        const isA = p === currentUnifiedPhase;
+        btn.classList.toggle('active', isA);
+        btn.classList.toggle('text-slate-300', !isA);
       });
     }
 
@@ -4691,10 +4823,17 @@
         btn.classList.toggle('bg-slate-800/80', !active);
       });
       const spec = FUNRACE_EVENTS[activeFunRaceId];
-      const miniEventLbl = document.getElementById('fr-mini-event-label');
-      if (miniEventLbl) {
-        miniEventLbl.textContent = spec ? `${spec.id}. ${spec.title}` : `純動線｜${GRADE_META[flowOnlyGrade]?.label || '一年級'}`;
-      }
+      const activeG = Number(getActiveFlowGrade());
+      const gradeChipText = `${activeG}年級`;
+      const gradeChipTitle = `${spec ? `${spec.id}. ${spec.title}` : `純動線｜${GRADE_META[activeG]?.label || '一年級'}`}（點擊開啟或收合項目面板）`;
+      ['fr-dock-grade-label', 'fr-dock-grade-mini'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = gradeChipText;
+      });
+      ['btn-fr-open-panel', 'btn-fr-open-panel-mini'].forEach((id) => {
+        const btn = document.getElementById(id);
+        if (btn) btn.title = gradeChipTitle;
+      });
       if (!spec) {
         document.getElementById('fr-title').textContent = '純 2F 綜合球場（僅模擬進退場動線）';
         document.getElementById('fr-badge').textContent = '19m × 32m';
@@ -4722,7 +4861,6 @@
         return '北西梯下1F經走廊→南西梯上2F → 賽後北西梯直上3F回座';
       };
 
-      const activeG = Number(getActiveFlowGrade());
       if (followPrefix && GRADE_META[activeG]) {
         followPrefix.textContent = `鏡頭跟隨（${GRADE_META[activeG].label}）：`;
       }
@@ -4760,20 +4898,53 @@
         }
       }
 
+      const dur = getPhaseDuration(currentUnifiedPhase);
       const playIcon = document.getElementById('fr-sim-play-icon');
       const playLbl = document.getElementById('fr-sim-play-label');
-      if (playIcon && playLbl) {
-        playIcon.textContent = phasePlaying ? '⏸' : '▶';
-        playLbl.textContent = phasePlaying ? '暫停模擬' : (phaseTime > 0.05 ? '繼續模擬' : '開始模擬');
+      const playBtn = document.getElementById('btn-fr-sim-play');
+      const miniIcon = document.getElementById('fr-play-icon-mini');
+      const miniLbl = document.getElementById('fr-play-label-mini');
+      const miniBtn = document.getElementById('btn-fr-play-mini');
+      const iconChar = phasePlaying ? '⏸' : '▶';
+      const labelFull = phasePlaying ? '暫停模擬' : (phaseTime > 0.05 && phaseTime < dur - 0.05 ? '繼續模擬' : '開始模擬');
+      const labelMini = phasePlaying ? '暫停' : '開始';
+      if (playIcon) playIcon.textContent = iconChar;
+      if (playLbl) playLbl.textContent = labelFull;
+      if (miniIcon) miniIcon.textContent = iconChar;
+      if (miniLbl) miniLbl.textContent = labelMini;
+      [playBtn, miniBtn].forEach((b) => {
+        if (!b) return;
+        b.classList.toggle('bg-amber-600', phasePlaying);
+        b.classList.toggle('hover:bg-amber-500', phasePlaying);
+        b.classList.toggle('bg-emerald-600', !phasePlaying);
+        b.classList.toggle('hover:bg-emerald-500', !phasePlaying);
+      });
+    }
+
+    function syncBottomDockLayout() {
+      const dock = document.getElementById('funrace-dock');
+      const presetNav = document.getElementById('preset-nav');
+      const rootStyle = document.documentElement.style;
+      if (!dock || dock.classList.contains('hidden')) {
+        rootStyle.removeProperty('--funrace-dock-offset');
+        rootStyle.setProperty('--funrace-dock-h', '0px');
+        if (presetNav) presetNav.classList.remove('pb-0');
+        return;
       }
+      const rect = dock.getBoundingClientRect();
+      const offset = Math.max(0, Math.ceil(window.innerHeight - rect.top + 8));
+      rootStyle.setProperty('--funrace-dock-offset', `${offset}px`);
+      rootStyle.setProperty('--funrace-dock-h', `${Math.ceil(rect.height + 16)}px`);
+      if (presetNav) presetNav.classList.add('pb-0');
     }
 
     function initRainPlanUI() {
       const panel = document.getElementById('rain-panel');
-      const panelBody = document.getElementById('rain-panel-body');
       const toggleBtn = document.getElementById('btn-rain-panel-toggle');
       const collapseBtn = document.getElementById('btn-collapse-rain-panel');
       const closeBtn = document.getElementById('btn-close-rain-panel');
+      const funraceDock = document.getElementById('funrace-dock');
+      const reopenDockBtn = document.getElementById('btn-reopen-funrace-dock');
       let isRainPanelCollapsed = false;
 
       const setPanelOpen = (open) => {
@@ -4787,39 +4958,104 @@
         collapseBtn.textContent = collapsed ? '▾' : '▴';
         collapseBtn.title = collapsed ? '展開面板內容' : '收成迷你控制條';
       };
+      const setFunRaceDockCollapsed = (collapsed) => {
+        isFunRaceDockCollapsed = collapsed;
+        const body = document.getElementById('fr-dock-body');
+        const mini = document.getElementById('fr-mini-controls');
+        const jumpRow = document.getElementById('unified-phase-jump-row');
+        const deskStatus = document.getElementById('fr-sim-status-desktop');
+        const exitMini = document.getElementById('btn-fr-dock-exit-mini');
+        const cText = document.getElementById('fr-dock-collapse-text');
+        const cIcon = document.getElementById('fr-dock-collapse-icon');
+        if (body) body.classList.toggle('hidden', collapsed);
+        if (jumpRow) jumpRow.classList.toggle('hidden', collapsed);
+        if (mini) {
+          mini.classList.toggle('hidden', !collapsed);
+          mini.classList.toggle('flex', collapsed);
+        }
+        if (deskStatus) deskStatus.classList.toggle('sm:hidden', collapsed);
+        if (exitMini) exitMini.classList.toggle('hidden', !collapsed);
+        if (cText) cText.textContent = collapsed ? '展開' : '收合';
+        if (cIcon) cIcon.textContent = collapsed ? '▴' : '▾';
+        requestAnimationFrame(syncBottomDockLayout);
+      };
+      const setFunRaceDockOpen = (open) => {
+        isFunRaceDockOpen = open;
+        if (funraceDock) funraceDock.classList.toggle('hidden', !open);
+        if (reopenDockBtn) reopenDockBtn.classList.toggle('hidden', open);
+        if (open && window.innerWidth < 640 && applyPresetsCollapsed && !isPresetsCollapsed) {
+          applyPresetsCollapsed(true);
+        }
+        requestAnimationFrame(syncBottomDockLayout);
+      };
       if (window.innerWidth < 640) {
         setPanelCollapsed(true);
       }
-      const miniEventPill = document.getElementById('fr-mini-event-pill');
-      if (miniEventPill) {
-        miniEventPill.addEventListener('click', () => setPanelCollapsed(false));
+      if (funraceDock && typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(() => syncBottomDockLayout()).observe(funraceDock);
       }
       toggleBtn.addEventListener('click', () => setPanelOpen(panel.classList.contains('hidden')));
       collapseBtn.addEventListener('click', () => setPanelCollapsed(!isRainPanelCollapsed));
       closeBtn.addEventListener('click', () => setPanelOpen(false));
 
-      // 雙頁籤切換（切到新頁籤自動展開；重覆點當前頁籤則收合/展開）
+      // 雙頁籤切換（切到新頁籤自動展開；重覆點當前頁籤則收合/展開；切至趣味賽自動開啟底部模擬控制列）
       let activeRpTab = 'seating';
-      document.querySelectorAll('.rp-tab-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const tab = btn.dataset.rpTab;
-          if (tab === activeRpTab) {
-            setPanelCollapsed(!isRainPanelCollapsed);
-          } else {
-            activeRpTab = tab;
-            panel.dataset.activeTab = tab;
-            if (isRainPanelCollapsed) setPanelCollapsed(false);
-          }
-          document.querySelectorAll('.rp-tab-btn').forEach((b) => {
-            const isA = b === btn;
-            b.classList.toggle('active', isA);
-            b.classList.toggle('text-slate-300', !isA);
-          });
-          ['seating', 'funrace'].forEach((t) => {
-            document.getElementById(`rp-tab-${t}`).classList.toggle('hidden', t !== tab);
-          });
+      const switchRpTab = (tab, { toggleCollapseIfSame = true } = {}) => {
+        if (tab === activeRpTab) {
+          if (toggleCollapseIfSame) setPanelCollapsed(!isRainPanelCollapsed);
+        } else {
+          activeRpTab = tab;
+          panel.dataset.activeTab = tab;
+          if (isRainPanelCollapsed) setPanelCollapsed(false);
+        }
+        document.querySelectorAll('.rp-tab-btn').forEach((b) => {
+          const isA = b.dataset.rpTab === activeRpTab;
+          b.classList.toggle('active', isA);
+          b.classList.toggle('text-slate-300', !isA);
         });
+        ['seating', 'funrace'].forEach((t) => {
+          document.getElementById(`rp-tab-${t}`).classList.toggle('hidden', t !== activeRpTab);
+        });
+        if (activeRpTab === 'funrace' && !isFunRaceDockOpen) {
+          setFunRaceDockOpen(true);
+        }
+      };
+      document.querySelectorAll('.rp-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchRpTab(btn.dataset.rpTab));
       });
+
+      const toggleFunRacePanelFromDock = () => {
+        const panelHidden = panel.classList.contains('hidden');
+        if (panelHidden || activeRpTab !== 'funrace' || isRainPanelCollapsed) {
+          setPanelOpen(true);
+          switchRpTab('funrace', { toggleCollapseIfSame: false });
+          setPanelCollapsed(false);
+        } else if (window.innerWidth < 640) {
+          setPanelCollapsed(true);
+        } else {
+          setPanelOpen(false);
+        }
+      };
+      const btnFrOpenPanel = document.getElementById('btn-fr-open-panel');
+      const btnFrOpenPanelMini = document.getElementById('btn-fr-open-panel-mini');
+      if (btnFrOpenPanel) btnFrOpenPanel.addEventListener('click', toggleFunRacePanelFromDock);
+      if (btnFrOpenPanelMini) btnFrOpenPanelMini.addEventListener('click', toggleFunRacePanelFromDock);
+      if (reopenDockBtn) {
+        reopenDockBtn.addEventListener('click', () => setFunRaceDockOpen(true));
+      }
+      const btnFrDockCollapse = document.getElementById('btn-fr-dock-collapse');
+      if (btnFrDockCollapse) {
+        btnFrDockCollapse.addEventListener('click', () => setFunRaceDockCollapsed(!isFunRaceDockCollapsed));
+      }
+      const closeFunRaceDock = () => {
+        phasePlaying = false;
+        syncFunRacePanelUI();
+        setFunRaceDockOpen(false);
+      };
+      const btnFrDockExit = document.getElementById('btn-fr-dock-exit');
+      const btnFrDockExitMini = document.getElementById('btn-fr-dock-exit-mini');
+      if (btnFrDockExit) btnFrDockExit.addEventListener('click', closeFunRaceDock);
+      if (btnFrDockExitMini) btnFrDockExitMini.addEventListener('click', closeFunRaceDock);
 
       // Tab 1: 看台座位年級與班級按鈕
       const gradeWrap = document.getElementById('rp-seating-grades');
@@ -4892,6 +5128,7 @@
         b.textContent = item.label;
         b.addEventListener('click', () => {
           selectFunRaceEvent(item.id);
+          if (!isFunRaceDockOpen) setFunRaceDockOpen(true);
         });
         frWrap.appendChild(b);
       });
@@ -4904,6 +5141,7 @@
           rebuildFlowSimulation();
           updatePhaseSimulation(0);
           syncFunRacePanelUI();
+          if (!isFunRaceDockOpen) setFunRaceDockOpen(true);
         });
       });
 
@@ -4919,7 +5157,7 @@
         });
       });
 
-      document.getElementById('btn-fr-sim-play').addEventListener('click', () => {
+      const togglePlaySimulation = () => {
         const dur = getPhaseDuration(currentUnifiedPhase);
         if (phaseTime >= dur - 0.05) phaseTime = 0;
         phasePlaying = !phasePlaying;
@@ -4927,7 +5165,10 @@
           setPanelCollapsed(true);
         }
         syncFunRacePanelUI();
-      });
+      };
+      document.getElementById('btn-fr-sim-play').addEventListener('click', togglePlaySimulation);
+      const miniPlayBtn = document.getElementById('btn-fr-play-mini');
+      if (miniPlayBtn) miniPlayBtn.addEventListener('click', togglePlaySimulation);
       document.getElementById('btn-fr-sim-reset').addEventListener('click', () => {
         phasePlaying = false;
         phaseTime = 0;
@@ -4997,7 +5238,7 @@
       isCameraFollow = enabled;
       if (enabled) cameraTween.active = false;
       const bar = document.getElementById('follow-class-bar');
-      if (bar) bar.classList.toggle('hidden', !enabled || isPresetsCollapsed);
+      if (bar) bar.classList.toggle('hidden', !enabled);
       document.querySelectorAll('.preset-btn').forEach((btn) => {
         if (btn.dataset.id === 'follow-class') {
           btn.classList.toggle('active', enabled);
@@ -5164,13 +5405,14 @@
       const btnCollapsePresets = document.getElementById('btn-collapse-presets');
       const presetCollapseIcon = document.getElementById('preset-collapse-icon');
       const presetCollapseLabel = document.getElementById('preset-collapse-label');
-      const followClassBar = document.getElementById('follow-class-bar');
-      btnCollapsePresets.addEventListener('click', () => {
-        isPresetsCollapsed = !isPresetsCollapsed;
+      applyPresetsCollapsed = (collapsed) => {
+        isPresetsCollapsed = collapsed;
         presetBar.classList.toggle('hidden', isPresetsCollapsed);
-        if (followClassBar) followClassBar.classList.toggle('hidden', isPresetsCollapsed || !isCameraFollow);
         presetCollapseIcon.textContent = isPresetsCollapsed ? '▴' : '▾';
         presetCollapseLabel.textContent = isPresetsCollapsed ? '展開視角列' : '收合視角列';
+      };
+      btnCollapsePresets.addEventListener('click', () => {
+        applyPresetsCollapsed(!isPresetsCollapsed);
       });
 
       const pickerBody = document.getElementById('picker-panel-body');
@@ -5193,26 +5435,32 @@
       const mainHeader = document.getElementById('main-header');
       const rainPanelEl = document.getElementById('rain-panel');
       const presetNavEl = document.getElementById('preset-nav');
+      const funraceDockEl = document.getElementById('funrace-dock');
       const btnZenToggle = document.getElementById('btn-zen-toggle');
       const btnZenRestore = document.getElementById('btn-zen-restore');
       let wasRainPanelOpenBeforeZen = true;
       let wasPickerOpenBeforeZen = false;
+      let wasFunRaceDockOpenBeforeZen = false;
       const setZenMode = (zen) => {
         if (zen) {
           setMobileToolsOpen(false);
           wasRainPanelOpenBeforeZen = !rainPanelEl.classList.contains('hidden');
           wasPickerOpenBeforeZen = !pickerPanel.classList.contains('hidden');
+          wasFunRaceDockOpenBeforeZen = funraceDockEl ? !funraceDockEl.classList.contains('hidden') : false;
           mainHeader.classList.add('hidden');
           rainPanelEl.classList.add('hidden');
           presetNavEl.classList.add('hidden');
           pickerPanel.classList.add('hidden');
+          if (funraceDockEl) funraceDockEl.classList.add('hidden');
           btnZenRestore.classList.remove('hidden');
         } else {
           mainHeader.classList.remove('hidden');
           presetNavEl.classList.remove('hidden');
           if (wasRainPanelOpenBeforeZen) rainPanelEl.classList.remove('hidden');
           if (wasPickerOpenBeforeZen) pickerPanel.classList.remove('hidden');
+          if (funraceDockEl && wasFunRaceDockOpenBeforeZen) funraceDockEl.classList.remove('hidden');
           btnZenRestore.classList.add('hidden');
+          requestAnimationFrame(syncBottomDockLayout);
         }
       };
       btnZenToggle.addEventListener('click', () => setZenMode(true));
@@ -5261,6 +5509,7 @@
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
         renderer.setSize(window.innerWidth, window.innerHeight);
+        syncBottomDockLayout();
       });
     }
 
