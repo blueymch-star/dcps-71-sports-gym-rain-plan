@@ -37,6 +37,49 @@
       overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
     }
+    @media (min-width: 640px) {
+      #rain-panel {
+        width: 24rem;
+        background-color: rgba(15, 23, 42, 0.92);
+      }
+      #rain-panel.rp-mini-mode #rain-panel-body {
+        display: none;
+      }
+    }
+    @media (max-width: 639px) {
+      #rain-panel.rp-mini-mode {
+        background-color: rgba(15, 23, 42, 0.78);
+      }
+      #rain-panel.rp-mini-mode[data-active-tab="seating"] #rain-panel-body {
+        display: none;
+      }
+      #rain-panel.rp-mini-mode[data-active-tab="funrace"] #rain-panel-body {
+        padding: 0.4rem 0.5rem 0.5rem;
+        overflow: visible;
+      }
+      #rain-panel.rp-mini-mode[data-active-tab="funrace"] #rp-tab-funrace > :not(#fr-sim-controls) {
+        display: none;
+      }
+      #rain-panel.rp-mini-mode #fr-sim-controls {
+        padding: 0.45rem 0.5rem;
+        background-color: rgba(2, 6, 23, 0.45);
+        border-color: rgba(34, 211, 238, 0.28);
+      }
+      #rain-panel.rp-mini-mode #fr-sim-controls > * + * {
+        margin-top: 0.35rem;
+      }
+      #rain-panel.rp-mini-mode #unified-flow-bind-hint,
+      #rain-panel.rp-mini-mode #flow-only-scen-row,
+      #rain-panel.rp-mini-mode #fr-sim-status {
+        display: none !important;
+      }
+      #rain-panel.rp-mini-mode #fr-phase-title {
+        display: none;
+      }
+      #rain-panel.rp-mini-mode #fr-mini-event-pill {
+        display: inline-flex;
+      }
+    }
     #fr-sim-scrubber {
       -webkit-appearance: none;
       appearance: none;
@@ -220,8 +263,8 @@
   <!-- 手機端底部雙層疊放容器（桌機 sm:contents 自動還原各自 fixed 位置，確保手機端零重疊） -->
   <div id="mobile-bottom-dock" class="fixed inset-x-0 bottom-0 z-20 pointer-events-none flex flex-col items-center gap-1.5 px-[max(0.625rem,env(safe-area-inset-left,0px))] pb-[max(0.625rem,env(safe-area-inset-bottom,0px))] sm:contents">
 
-  <!-- 雨備計劃互動規劃面板（手機端為底部抽屜緊貼視角列上方；桌機為左側浮動面板） -->
-  <aside id="rain-panel" class="pointer-events-auto w-full max-h-[41dvh] sm:fixed sm:top-28 sm:left-4 sm:z-20 sm:w-96 sm:max-h-[calc(100dvh-11.5rem)] flex flex-col bg-slate-900/92 backdrop-blur-md border border-slate-700/85 rounded-2xl shadow-2xl overflow-hidden transition-all">
+  <!-- 雨備計劃互動規劃面板（手機端展開為半高抽屜；收合/播放時變為極簡迷你控制條不擋 3D 球場） -->
+  <aside id="rain-panel" data-active-tab="seating" class="pointer-events-auto w-full max-h-[36dvh] sm:fixed sm:top-28 sm:left-4 sm:z-20 sm:w-96 sm:max-h-[calc(100dvh-11.5rem)] flex flex-col bg-slate-900/85 sm:bg-slate-900/90 backdrop-blur-md border border-slate-700/85 rounded-2xl shadow-2xl overflow-hidden transition-all">
     <!-- 手機端抽屜把手指引（點擊可快速折疊／展開內容） -->
     <button id="btn-sheet-grab" type="button" aria-label="折疊或展開面板" class="sm:hidden w-full pt-1.5 pb-0.5 flex justify-center bg-slate-950/70">
       <span class="w-9 h-1 rounded-full bg-slate-600/80"></span>
@@ -283,9 +326,13 @@
 
         <!-- 2. 階段獨立時間軸播放器（僅顯示目前所在階段的時間與進度） -->
         <div id="fr-sim-controls" class="p-2.5 rounded-xl bg-slate-950/80 border border-cyan-500/35 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <span id="fr-phase-title" class="font-bold text-cyan-300 text-[11px]">① 離座進場階段</span>
-            <span id="fr-sim-time-label" class="font-mono text-[10px] text-slate-400">00:00 / 00:38</span>
+          <div class="flex items-center justify-between gap-2 min-w-0">
+            <span id="fr-phase-title" class="font-bold text-cyan-300 text-[11px] truncate">① 離座進場階段</span>
+            <button id="fr-mini-event-pill" type="button" class="hidden items-center gap-1 min-w-0 max-w-[65%] px-2 py-0.5 rounded-lg bg-slate-800/90 border border-slate-600/70 text-[11px] font-bold text-emerald-300 truncate">
+              <span id="fr-mini-event-label" class="truncate">1. 一年級｜螞蟻搬豆</span>
+              <span class="text-[9px] text-slate-400 shrink-0">▾換</span>
+            </button>
+            <span id="fr-sim-time-label" class="font-mono text-[10px] text-slate-300 shrink-0">00:00 / 00:38</span>
           </div>
 
           <div id="unified-flow-bind-hint" class="text-[10px] text-amber-300/95 bg-slate-900/85 px-2 py-1 rounded-lg border border-slate-800">
@@ -4644,6 +4691,10 @@
         btn.classList.toggle('bg-slate-800/80', !active);
       });
       const spec = FUNRACE_EVENTS[activeFunRaceId];
+      const miniEventLbl = document.getElementById('fr-mini-event-label');
+      if (miniEventLbl) {
+        miniEventLbl.textContent = spec ? `${spec.id}. ${spec.title}` : `純動線｜${GRADE_META[flowOnlyGrade]?.label || '一年級'}`;
+      }
       if (!spec) {
         document.getElementById('fr-title').textContent = '純 2F 綜合球場（僅模擬進退場動線）';
         document.getElementById('fr-badge').textContent = '19m × 32m';
@@ -4732,19 +4783,33 @@
       };
       const setPanelCollapsed = (collapsed) => {
         isRainPanelCollapsed = collapsed;
-        panelBody.classList.toggle('hidden', collapsed);
+        panel.classList.toggle('rp-mini-mode', collapsed);
         collapseBtn.textContent = collapsed ? '▴' : '▾';
-        collapseBtn.title = collapsed ? '展開面板內容' : '折疊面板內容';
+        collapseBtn.title = collapsed ? '展開面板內容' : '收成迷你控制條';
       };
+      if (window.innerWidth < 640) {
+        setPanelCollapsed(true);
+      }
+      const miniEventPill = document.getElementById('fr-mini-event-pill');
+      if (miniEventPill) {
+        miniEventPill.addEventListener('click', () => setPanelCollapsed(false));
+      }
       toggleBtn.addEventListener('click', () => setPanelOpen(panel.classList.contains('hidden')));
       collapseBtn.addEventListener('click', () => setPanelCollapsed(!isRainPanelCollapsed));
       closeBtn.addEventListener('click', () => setPanelOpen(false));
 
-      // 雙頁籤切換（若已折疊，點頁籤自動展開方便操作）
+      // 雙頁籤切換（切到新頁籤自動展開；重覆點當前頁籤則收合/展開）
+      let activeRpTab = 'seating';
       document.querySelectorAll('.rp-tab-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           const tab = btn.dataset.rpTab;
-          if (isRainPanelCollapsed) setPanelCollapsed(false);
+          if (tab === activeRpTab) {
+            setPanelCollapsed(!isRainPanelCollapsed);
+          } else {
+            activeRpTab = tab;
+            panel.dataset.activeTab = tab;
+            if (isRainPanelCollapsed) setPanelCollapsed(false);
+          }
           document.querySelectorAll('.rp-tab-btn').forEach((b) => {
             const isA = b === btn;
             b.classList.toggle('active', isA);
@@ -4858,6 +4923,9 @@
         const dur = getPhaseDuration(currentUnifiedPhase);
         if (phaseTime >= dur - 0.05) phaseTime = 0;
         phasePlaying = !phasePlaying;
+        if (phasePlaying && window.innerWidth < 640 && !isRainPanelCollapsed) {
+          setPanelCollapsed(true);
+        }
         syncFunRacePanelUI();
       });
       document.getElementById('btn-fr-sim-reset').addEventListener('click', () => {
