@@ -176,10 +176,10 @@
       parapetTopY: 4.42,           // 2F 水泥矮牆頂面高度
       railingTopY: 5.10,           // 2F 不鏽鋼三橫桿扶手頂端高度
 
-      courtCenterZ: 0.0,           // 籃球場中線 Z 座標（正對第 3、4 柱之間）
+      courtCenterZ: 0.0,           // 籃球場中線 Z 座標（正對中央第 3 柱 Z=0.0）
 
-      // 6 對結構位置：中間 4 支柱柱間淨距 4.30m（柱寬 0.68m，柱心距 4.98m），兩端為樓梯口隔間實牆（前後樓梯口總相距 30.7m）
-      colZs: [-12.32, -7.47, -2.49, 2.49, 7.47, 12.32],
+      // 7 對結構位置：中間 5 支柱柱間淨距 4.30m（柱寬 0.68m，柱心距 4.98m），兩端為樓梯口隔間實牆（前後樓梯口總相距 29.62m）
+      colZs: [-14.81, -9.96, -4.98, 0.0, 4.98, 9.96, 14.81],
 
       // 北端舞台參數（舞台前緣距木地板 1.3m => Z = -17.3m）
       stage: {
@@ -1466,7 +1466,7 @@
       // C. 一樓內縮外牆、方格採光窗、立式冷氣、壁掛籃球架與運動器材
       // -----------------------------------------------------------------------
       const wall1FH = 3.55;
-      const wall1FNorthZ = -13.95; // 1F 西／東內縮牆止於舞台側樓梯口南緣（-13.95m），保留完整 1F→半平台→2F 樓梯視野（依 S__92708877_0）
+      const wall1FNorthZ = -16.25; // 1F 西／東內縮牆止於舞台側樓梯口南緣（-16.25m），保留完整 1F→半平台→2F 樓梯視野（依 S__92708877_0）
       const side1FLen = southParapetZ - wall1FNorthZ;
       const side1FCenterZ = (wall1FNorthZ + southParapetZ) / 2;
 
@@ -1697,21 +1697,21 @@
         // 不鏽鋼三橫桿護欄
         buildSteelRailing(floor23Group, xSign * (innerX + 0.11), northWallZ + 0.2, xSign * (innerX + 0.11), southParapetZ);
 
-        // 4 支獨立結構大柱（柱間淨距 4.30m，坐落於第 1 階後方）
+        // 5 支獨立結構大柱（柱間淨距 4.30m，坐落於第 1 階後方）
         const tier1TopY = floor2Y + sideRiserH;
         const midColH = ceiling.tier1Y - tier1TopY;
-        colZs.slice(1, 5).forEach((cz) => {
+        colZs.slice(1, 6).forEach((cz) => {
           addBox(floor23Group, '2F/3F 陽台結構大柱', colW, midColH, colD, xSign * colCenterOffset, tier1TopY + midColH / 2, cz, matCreamSolid);
           [-colD / 2 + 0.02, colD / 2 - 0.02].forEach((dz) => {
             addBox(floor23Group, '柱角橘色防撞護條', 0.04, 1.38, 0.04, xSign * (colFrontOffset + 0.005), tier1TopY + 0.78, cz + dz, matOrangeGuard, false, false);
           });
         });
 
-        // 南北兩端（colZs[0], colZs[5]）為封閉樓梯隔間實牆
+        // 南北兩端（colZs[0], colZs[6]）為封閉樓梯隔間實牆
         const partWallW = OUTER_X - colFrontOffset;
         const partWallCenterX = xSign * (colFrontOffset + partWallW / 2);
         const endColH = ceiling.tier1Y - floor2Y;
-        [colZs[0], colZs[5]].forEach((ez, idx) => {
+        [colZs[0], colZs[6]].forEach((ez, idx) => {
           const isNorthEnd = idx === 0;
           addBox(floor23Group, isNorthEnd ? '北側樓梯隔間實牆' : '南側樓梯隔間實牆', partWallW, endColH, partWallD, partWallCenterX, floor2Y + endColH / 2, ez, matCreamSolid);
           [-partWallD / 2 + 0.02, partWallD / 2 - 0.02].forEach((dz) => {
@@ -1735,12 +1735,12 @@
         floor23Group.add(thirdFloorSign);
 
         // 柱旁懸吊黑色投射燈架
-        [colZs[1], colZs[4]].forEach((cz) => {
+        [colZs[1], colZs[5]].forEach((cz) => {
           buildColumnSpotlightRack(floor23Group, xSign * colFrontOffset, ceiling.tier1Y - 0.82, cz, -xSign);
         });
 
         // 護欄旁掛扇（每支柱旁一座藍色工業掛扇）
-        colZs.slice(0, 5).forEach((cz) => {
+        colZs.slice(0, 6).forEach((cz) => {
           const fan = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.12, 16), matChairBlue);
           fan.rotation.z = Math.PI / 2;
           fan.position.set(xSign * (innerX + 0.22), parapetTopY + 0.42, cz + 0.45);
@@ -1801,11 +1801,11 @@
       // -----------------------------------------------------------------------
       // E. 3F 兩側 5 層＋後方南側 8 層一體成型橄欖綠水泥階梯看台（階梯深均為 80cm）
       // -----------------------------------------------------------------------
-      const standsStartZ = colZs[0] + partWallD / 2; // -12.11m
-      const standsEndZ = colZs[5] - partWallD / 2;   // +12.11m
-      const standsSpanZ = standsEndZ - standsStartZ; // 24.22m（5 跨每跨淨寬 4.30m + 4 柱）
+      const standsStartZ = colZs[0] + partWallD / 2; // -14.60m
+      const standsEndZ = colZs[6] - partWallD / 2;   // +14.60m
+      const standsSpanZ = standsEndZ - standsStartZ; // 29.20m（6 跨每跨淨寬 4.30m + 5 柱）
       const standsCenterZ = (standsStartZ + standsEndZ) / 2;
-      const bayCenterZs = [-9.96, -4.98, 0.0, 4.98, 9.96];
+      const bayCenterZs = [-12.45, -7.47, -2.49, 2.49, 7.47, 12.45];
 
       [-1, 1].forEach((xSign) => {
         for (let t = 0; t < sideTiers; t++) {
@@ -1816,7 +1816,7 @@
           // 踏步方塊（貼齊階梯前緣不穿插，微亮綠色以便清楚辨識）
           const stepY = floor2Y + t * sideRiserH + sideRiserH * 0.29;
           const stepX = xSign * (WALL_1F_X + t * sideTreadD - 0.165);
-          const stepZs = t === 0 ? [-11.82, ...bayCenterZs] : [-9.96, 0.0, 9.96];
+          const stepZs = t === 0 ? [-14.20, ...bayCenterZs] : [-12.45, -2.49, 2.49, 12.45];
           stepZs.forEach((aisleZ) => {
             addBox(floor23Group, '看台階梯綠色踏步方塊', 0.30, sideRiserH * 0.58, 0.58, stepX, stepY, aisleZ, matStepBlock);
           });
@@ -1827,7 +1827,7 @@
         addBox(floor23Group, `${xSign < 0 ? '西' : '東'}側頂階灰色踢腳線`, 0.04, 0.18, standsSpanZ, xSign * (OUTER_X - 0.02), topTierY + 0.09, standsCenterZ, matBaseboard, false, false);
 
         const topTierX = xSign * (OUTER_X - 0.36);
-        [-4.98, 4.98].forEach((az) => {
+        [-7.47, 7.47].forEach((az) => {
           floor23Group.add(buildStandingAC(topTierX, topTierY, az, -xSign));
         });
         [9.0, 10.1, 11.2].forEach((cz) => {
@@ -1891,8 +1891,8 @@
 
         if (isSouth) {
           // 1. 南側樓梯間 1F 外牆包覆（消除樓梯間後方深藍空洞）
-          const southWellWallLen = WALL_1F_SOUTH_Z - colZs[5]; // 5.98m
-          const southWellWallZ = (colZs[5] + WALL_1F_SOUTH_Z) / 2;
+          const southWellWallLen = WALL_1F_SOUTH_Z - colZs[6]; // 3.49m
+          const southWellWallZ = (colZs[6] + WALL_1F_SOUTH_Z) / 2;
           addInwardPlane(floor23Group, `${cornerLabel} 1F 外牆`, southWellWallLen, floor2Y, xSign * OUTER_X, floor2Y / 2, southWellWallZ, 0, xSign < 0 ? Math.PI / 2 : -Math.PI / 2, matCreamWall);
           addInwardPlane(floor23Group, `${cornerLabel} 1F 南側封牆`, OUTER_X - innerX, floor2Y, xSign * (innerX + (OUTER_X - innerX) / 2), floor2Y / 2, WALL_1F_SOUTH_Z, 0, Math.PI, matCreamWall);
 
@@ -1913,16 +1913,16 @@
           floor23Group.add(doorTexPlane);
 
           // 4. 外牆雙拱形採光窗（位於 OUTER_X，依 S__92708879_0 右側，不遮擋六年戊班門面）
-          [15.4, 17.2].forEach((wz) => {
-            const winMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 2.1), matArchedWindow);
+          [16.6, 17.7].forEach((wz) => {
+            const winMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.85), matArchedWindow);
             winMesh.position.set(xSign * (OUTER_X - 0.03), floor2Y + 1.25, wz);
             winMesh.rotation.y = xSign < 0 ? Math.PI / 2 : -Math.PI / 2;
             floor23Group.add(winMesh);
           });
 
           // 5. 南側樓梯間 2F 地坪配置（零重疊乾淨銜接）
-          const southPartOuterZ = colZs[5] + partWallD / 2; // 12.53m
-          const wellSplitZ = 14.30;
+          const southPartOuterZ = colZs[6] + partWallD / 2; // 15.02m
+          const wellSplitZ = 16.16;
           const southWellW = OUTER_X - WALL_1F_X; // 4.00m
           const southLandingEdgeX = 12.80; // 1F→2F 階梯頂端著陸位置
 
@@ -1930,19 +1930,19 @@
           addBox(floor23Group, `${cornerLabel} 2F 南轉角平台`, southLandingEdgeX - innerX, 0.26, WALL_1F_SOUTH_Z - southParapetZ, xSign * ((innerX + southLandingEdgeX) / 2), floor2Y - 0.13, (southParapetZ + WALL_1F_SOUTH_Z) / 2, matOliveGreen);
           addBox(floor23Group, `${cornerLabel} 2F 井邊走道`, southLandingEdgeX - WALL_1F_X, 0.26, southParapetZ - wellSplitZ, xSign * ((WALL_1F_X + southLandingEdgeX) / 2), floor2Y - 0.13, (wellSplitZ + southParapetZ) / 2, matOliveGreen);
 
-          // 6. 2F → 3F 磨石子階梯（緊靠南側隔間實牆 colZs[5] 往外牆 OUTER_X 爬升，依 S__92708879_0 中左）
+          // 6. 2F → 3F 磨石子階梯（緊靠南側隔間實牆 colZs[6] 往外牆 OUTER_X 爬升，依 S__92708879_0 中左）
           const steps23 = 10;
           const run23 = 3.2 / steps23;
           const rise23 = sideStandsTotalH / steps23;
-          const stair23Z = southPartOuterZ + 0.68; // 13.21m
+          const stair23Z = southPartOuterZ + 0.56; // 15.58m
           for (let s = 0; s < steps23; s++) {
             const sy = floor2Y + s * rise23 + rise23 / 2;
             const sx = xSign * (WALL_1F_X + 0.65 + s * run23);
-            addBox(floor23Group, `${cornerLabel} 2F→3F 階梯`, run23 + 0.04, rise23, 1.32, sx, sy, stair23Z, matTerrazzo);
+            addBox(floor23Group, `${cornerLabel} 2F→3F 階梯`, run23 + 0.04, rise23, 1.04, sx, sy, stair23Z, matTerrazzo);
           }
           const soffit23Len = Math.hypot(3.2, sideStandsTotalH);
           const soffit23Angle = Math.atan2(sideStandsTotalH, 3.2);
-          const soffit23 = new THREE.Mesh(new THREE.BoxGeometry(soffit23Len, 0.22, 1.32), matCreamSolid);
+          const soffit23 = new THREE.Mesh(new THREE.BoxGeometry(soffit23Len, 0.22, 1.04), matCreamSolid);
           soffit23.position.set(xSign * (WALL_1F_X + 2.25), floor2Y + sideStandsTotalH / 2 - 0.10, stair23Z);
           soffit23.rotation.z = xSign * soffit23Angle;
           floor23Group.add(soffit23);
@@ -1953,40 +1953,40 @@
           for (let s = 0; s < steps12A; s++) {
             const sy = s * (halfY / steps12A) + halfY / (steps12A * 2);
             const sx = xSign * (11.55 + s * 0.36);
-            addBox(floor23Group, `${cornerLabel} 1F→半平台階梯`, 0.40, halfY / steps12A, 1.35, sx, sy, 15.10, matTerrazzo);
+            addBox(floor23Group, `${cornerLabel} 1F→半平台階梯`, 0.40, halfY / steps12A, 0.94, sx, sy, 16.68, matTerrazzo);
           }
-          addBox(floor23Group, `${cornerLabel} 半平台`, 1.45, 0.22, 3.75, xSign * (OUTER_X - 0.725), halfY - 0.11, 16.30, matTerrazzo);
+          addBox(floor23Group, `${cornerLabel} 半平台`, 1.45, 0.22, 2.04, xSign * (OUTER_X - 0.725), halfY - 0.11, 17.23, matTerrazzo);
           const steps12B = 6;
           const remY = floor2Y - halfY;
           for (let s = 0; s < steps12B; s++) {
             const sy = halfY + s * (remY / steps12B) + remY / (steps12B * 2);
             const sx = xSign * (OUTER_X - 1.05 - s * 0.24);
-            addBox(floor23Group, `${cornerLabel} 半平台→2F 階梯`, 0.28, remY / steps12B, 1.75, sx, sy, 17.30, matTerrazzo);
+            addBox(floor23Group, `${cornerLabel} 半平台→2F 階梯`, 0.28, remY / steps12B, 1.02, sx, sy, 17.72, matTerrazzo);
           }
           const soffit12BLen = Math.hypot(1.5, remY);
           const soffit12BAngle = Math.atan2(remY, 1.5);
-          const soffit12B = new THREE.Mesh(new THREE.BoxGeometry(soffit12BLen, 0.20, 1.75), matCreamSolid);
-          soffit12B.position.set(xSign * (OUTER_X - 1.65), halfY + remY / 2 - 0.10, 17.30);
+          const soffit12B = new THREE.Mesh(new THREE.BoxGeometry(soffit12BLen, 0.20, 1.02), matCreamSolid);
+          soffit12B.position.set(xSign * (OUTER_X - 1.65), halfY + remY / 2 - 0.10, 17.72);
           soffit12B.rotation.z = -xSign * soffit12BAngle;
           floor23Group.add(soffit12B);
 
           // 8. 樓梯井轉角米白矮牆＋灰踢腳線＋深棕色平頂木質扶手＋斜向扶手（依 S__92708878_0 / S__92708879_0）
           const dwarfWallH = 0.78;
           const wellEdgeX = xSign * southLandingEdgeX;
-          addBox(floor23Group, `${cornerLabel}轉角矮牆(橫)`, 2.05, dwarfWallH, 0.16, xSign * (southLandingEdgeX + 1.025), floor2Y + dwarfWallH / 2, 16.35, matCreamSolid);
-          addBox(floor23Group, `${cornerLabel}轉角矮牆(縱)`, 0.16, dwarfWallH, 2.15, wellEdgeX, floor2Y + dwarfWallH / 2, wellSplitZ + 1.075, matCreamSolid);
-          addBox(floor23Group, `${cornerLabel}矮牆灰踢腳`, 2.05, 0.16, 0.18, xSign * (southLandingEdgeX + 1.025), floor2Y + 0.08, 16.35, matBaseboard, false, false);
-          addBox(floor23Group, `${cornerLabel}矮牆灰踢腳`, 0.18, 0.16, 2.15, wellEdgeX, floor2Y + 0.08, wellSplitZ + 1.075, matBaseboard, false, false);
+          addBox(floor23Group, `${cornerLabel}轉角矮牆(橫)`, 2.05, dwarfWallH, 0.16, xSign * (southLandingEdgeX + 1.025), floor2Y + dwarfWallH / 2, 17.18, matCreamSolid);
+          addBox(floor23Group, `${cornerLabel}轉角矮牆(縱)`, 0.16, dwarfWallH, 1.02, wellEdgeX, floor2Y + dwarfWallH / 2, wellSplitZ + 0.51, matCreamSolid);
+          addBox(floor23Group, `${cornerLabel}矮牆灰踢腳`, 2.05, 0.16, 0.18, xSign * (southLandingEdgeX + 1.025), floor2Y + 0.08, 17.18, matBaseboard, false, false);
+          addBox(floor23Group, `${cornerLabel}矮牆灰踢腳`, 0.18, 0.16, 1.02, wellEdgeX, floor2Y + 0.08, wellSplitZ + 0.51, matBaseboard, false, false);
 
           const railTopY = floor2Y + dwarfWallH + 0.24;
-          addBox(floor23Group, `${cornerLabel}木質扶手(橫)`, 2.12, 0.06, 0.11, xSign * (southLandingEdgeX + 1.025), railTopY, 16.35, matWoodRail, false, false);
-          addBox(floor23Group, `${cornerLabel}木質扶手(縱)`, 0.11, 0.06, 2.22, wellEdgeX, railTopY, wellSplitZ + 1.075, matWoodRail, false, false);
+          addBox(floor23Group, `${cornerLabel}木質扶手(橫)`, 2.12, 0.06, 0.11, xSign * (southLandingEdgeX + 1.025), railTopY, 17.18, matWoodRail, false, false);
+          addBox(floor23Group, `${cornerLabel}木質扶手(縱)`, 0.11, 0.06, 1.10, wellEdgeX, railTopY, wellSplitZ + 0.51, matWoodRail, false, false);
           [0.0, 1.0, 1.95].forEach((dx) => {
             const p = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.24, 8), matStainless);
-            p.position.set(xSign * (southLandingEdgeX + dx), floor2Y + dwarfWallH + 0.12, 16.35);
+            p.position.set(xSign * (southLandingEdgeX + dx), floor2Y + dwarfWallH + 0.12, 17.18);
             floor23Group.add(p);
           });
-          [0.55, 1.25, 1.95].forEach((dz) => {
+          [0.25, 0.65, 0.95].forEach((dz) => {
             const p = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.24, 8), matStainless);
             p.position.set(wellEdgeX, floor2Y + dwarfWallH + 0.12, wellSplitZ + dz);
             floor23Group.add(p);
@@ -1994,7 +1994,7 @@
 
           // 沿 2F→3F 階梯的斜向木質扶手
           const slopeRailS = new THREE.Mesh(new THREE.BoxGeometry(soffit23Len, 0.055, 0.09), matWoodRail);
-          slopeRailS.position.set(xSign * (WALL_1F_X + 2.25), floor2Y + sideStandsTotalH / 2 + 0.88, stair23Z + 0.68);
+          slopeRailS.position.set(xSign * (WALL_1F_X + 2.25), floor2Y + sideStandsTotalH / 2 + 0.88, stair23Z + 0.54);
           slopeRailS.rotation.z = xSign * soffit23Angle;
           floor23Group.add(slopeRailS);
           [0.15, 0.45, 0.75, 0.95].forEach((frac) => {
@@ -2002,15 +2002,15 @@
             const stepTopY = floor2Y + frac * sideStandsTotalH;
             const postH = 0.88;
             const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, postH, 8), matStainless);
-            sp.position.set(px, stepTopY + postH / 2, stair23Z + 0.68);
+            sp.position.set(px, stepTopY + postH / 2, stair23Z + 0.54);
             floor23Group.add(sp);
           });
         } else {
           // 北側舞台旁 1F/2F/3F/4F 雙跑折返樓梯間（依 S__92708922_0 / S__92708923_0 / S__92708877_0 實景重構）
-          const stairLandingStartZ = colZs[0] - partWallD / 2; // -12.53m
-          const wellSouthZ = -13.95;  // 2F→3F 下跑北緣 / 1F→2F 階井南緣
-          const wellMidZ = -15.25;    // 1F→半平台 與 半平台→2F 分界
-          const wellNorthZ = -16.85;  // 半平台→2F 北緣（連接 2F 北端大平台）
+          const stairLandingStartZ = colZs[0] - partWallD / 2; // -15.02m
+          const wellSouthZ = -16.25;  // 2F→3F 下跑北緣 / 1F→2F 階井南緣
+          const wellMidZ = -17.50;    // 1F→半平台 與 半平台→2F 分界
+          const wellNorthZ = -19.00;  // 半平台→2F 北緣（連接 2F 北端大平台）
           const wellInnerX = 11.95;   // 1F→2F 矮牆內緣 X
           const exitInnerX = 12.20;   // 半平台→2F 著陸 2F 地板 X
           const midLandingX = 13.85;  // 1F/2F 半平台內緣 X（13.85 ~ 15.00m）
@@ -2070,29 +2070,29 @@
           soffit12A.rotation.z = xSign * soffit12AAngle;
           floor23Group.add(soffit12A);
 
-          // 1F/2F 半平台（X = 13.85 ~ 15.00m, Z = -14.00 ~ -17.15m）＋ 雙拱形採光窗（OUTER_X）
-          addBox(floor23Group, `${cornerLabel} 1F/2F 半平台`, OUTER_X - midLandingX, 0.22, 3.15, xSign * ((midLandingX + OUTER_X) / 2), halfY12 - 0.11, -15.575, matTerrazzo);
-          [-14.75, -16.45].forEach((wz) => {
-            const archWin = new THREE.Mesh(new THREE.PlaneGeometry(1.30, 2.05), matArchedWindow);
+          // 1F/2F 半平台（X = 13.85 ~ 15.00m, Z = -16.25 ~ -19.15m）＋ 雙拱形採光窗（OUTER_X）
+          addBox(floor23Group, `${cornerLabel} 1F/2F 半平台`, OUTER_X - midLandingX, 0.22, 2.90, xSign * ((midLandingX + OUTER_X) / 2), halfY12 - 0.11, -17.70, matTerrazzo);
+          [-17.00, -18.50].forEach((wz) => {
+            const archWin = new THREE.Mesh(new THREE.PlaneGeometry(1.20, 2.05), matArchedWindow);
             archWin.position.set(xSign * (OUTER_X - 0.04), halfY12 + 1.05, wz);
             archWin.rotation.y = xSign < 0 ? Math.PI / 2 : -Math.PI / 2;
             floor23Group.add(archWin);
           });
 
-          // 半平台 → 2F 階梯（Z = -16.05m，自外牆半平台往內爬回 2F 北端綠平台）
+          // 半平台 → 2F 階梯（Z = -18.25m，自外牆半平台往內爬回 2F 北端綠平台）
           const steps12B = 9;
           const remY12 = floor2Y - halfY12;
           const run12B = midLandingX - exitInnerX; // 1.65m
           const rise12B = remY12 / steps12B;
-          const z12B = (wellMidZ + wellNorthZ) / 2; // -16.05m
+          const z12B = (wellMidZ + wellNorthZ) / 2; // -18.25m
           for (let s = 0; s < steps12B; s++) {
             const sy = halfY12 + s * rise12B + rise12B / 2;
             const sx = xSign * (midLandingX - (s + 0.5) * (run12B / steps12B));
-            addBox(floor23Group, `${cornerLabel} 半平台→2F 階梯`, run12B / steps12B + 0.04, rise12B, 1.46, sx, sy, z12B, matTerrazzo);
+            addBox(floor23Group, `${cornerLabel} 半平台→2F 階梯`, run12B / steps12B + 0.04, rise12B, 1.36, sx, sy, z12B, matTerrazzo);
           }
           const soffit12BLen = Math.hypot(run12B, remY12);
           const soffit12BAngle = Math.atan2(remY12, run12B);
-          const soffit12B = new THREE.Mesh(new THREE.BoxGeometry(soffit12BLen, 0.20, 1.46), matCreamSolid);
+          const soffit12B = new THREE.Mesh(new THREE.BoxGeometry(soffit12BLen, 0.20, 1.36), matCreamSolid);
           soffit12B.position.set(xSign * ((exitInnerX + midLandingX) / 2), halfY12 + remY12 / 2 - 0.10, z12B);
           soffit12B.rotation.z = -xSign * soffit12BAngle;
           floor23Group.add(soffit12B);
@@ -2103,7 +2103,7 @@
           const stair23StartX = 11.40;
           const stair23EndX = 14.05;
           const run23 = stair23EndX - stair23StartX; // 2.65m
-          const stair23Z = (stairLandingStartZ + wellSouthZ) / 2; // -13.24m
+          const stair23Z = (stairLandingStartZ + wellSouthZ) / 2; // -15.635m
 
           // 3a. 下跑（2F → 上層半平台，y = 4.00 → 6.10m，緊靠北側隔間實牆往外牆爬升）
           const steps23A = 13;
@@ -2111,51 +2111,51 @@
           for (let s = 0; s < steps23A; s++) {
             const sy = floor2Y + s * rise23A + rise23A / 2;
             const sx = xSign * (stair23StartX + (s + 0.5) * (run23 / steps23A));
-            addBox(floor23Group, `${cornerLabel} 2F→半平台 階梯`, run23 / steps23A + 0.04, rise23A, 1.38, sx, sy, stair23Z, matTerrazzo);
+            addBox(floor23Group, `${cornerLabel} 2F→半平台 階梯`, run23 / steps23A + 0.04, rise23A, 1.16, sx, sy, stair23Z, matTerrazzo);
           }
           const soffit23ALen = Math.hypot(run23, upperHalfY - floor2Y);
           const soffit23AAngle = Math.atan2(upperHalfY - floor2Y, run23);
-          const soffit23A = new THREE.Mesh(new THREE.BoxGeometry(soffit23ALen, 0.22, 1.38), matCreamSolid);
+          const soffit23A = new THREE.Mesh(new THREE.BoxGeometry(soffit23ALen, 0.22, 1.16), matCreamSolid);
           soffit23A.position.set(xSign * ((stair23StartX + stair23EndX) / 2), (floor2Y + upperHalfY) / 2 - 0.11, stair23Z);
           soffit23A.rotation.z = xSign * soffit23AAngle;
           floor23Group.add(soffit23A);
           addSlopedFlightRail(xSign * 11.95, floor2Y + 1.02, xSign * stair23EndX, upperHalfY + 0.88, wellSouthZ, 4);
 
-          // 3b. 上層半平台（X = 14.05 ~ 15.00m, Z = -12.53 ~ -15.55m, y = 6.10m）＋ 高處採光窗
-          addBox(floor23Group, `${cornerLabel} 上層半平台`, OUTER_X - stair23EndX, 0.22, 3.02, xSign * ((stair23EndX + OUTER_X) / 2), upperHalfY - 0.11, -14.04, matTerrazzo);
+          // 3b. 上層半平台（X = 14.05 ~ 15.00m, Z = -15.02 ~ -17.80m, y = 6.10m）＋ 高處採光窗
+          addBox(floor23Group, `${cornerLabel} 上層半平台`, OUTER_X - stair23EndX, 0.22, 2.78, xSign * ((stair23EndX + OUTER_X) / 2), upperHalfY - 0.11, -16.41, matTerrazzo);
           const upperWin = new THREE.Mesh(
-            new THREE.PlaneGeometry(1.15, 1.45),
+            new THREE.PlaneGeometry(1.10, 1.45),
             new THREE.MeshStandardMaterial({ map: createUpperLandingWindowTexture(), roughness: 0.45 })
           );
           upperWin.name = `${cornerLabel} 上層半平台採光窗`;
-          upperWin.position.set(xSign * (OUTER_X - 0.04), upperHalfY + 0.92, -14.15);
+          upperWin.position.set(xSign * (OUTER_X - 0.04), upperHalfY + 0.92, -16.50);
           upperWin.rotation.y = xSign < 0 ? Math.PI / 2 : -Math.PI / 2;
           floor23Group.add(upperWin);
 
-          // 3c. 上跑回折段（上層半平台 → 頂層平台，y = 6.10 → 7.90m，位於 Z = -14.85m 往內爬升）
+          // 3c. 上跑回折段（上層半平台 → 頂層平台，y = 6.10 → 7.90m，位於 Z = -17.15m 往內爬升）
           const steps34B = 12;
           const rise34B = (upperTopY - upperHalfY) / steps34B;
-          const stair34Z = -14.85;
+          const stair34Z = -17.15;
           for (let s = 0; s < steps34B; s++) {
             const sy = upperHalfY + s * rise34B + rise34B / 2;
             const sx = xSign * (stair23EndX - (s + 0.5) * (run23 / steps34B));
-            addBox(floor23Group, `${cornerLabel} 半平台→上層 階梯`, run23 / steps34B + 0.04, rise34B, 1.32, sx, sy, stair34Z, matTerrazzo);
+            addBox(floor23Group, `${cornerLabel} 半平台→上層 階梯`, run23 / steps34B + 0.04, rise34B, 1.16, sx, sy, stair34Z, matTerrazzo);
           }
           const soffit34BLen = Math.hypot(run23, upperTopY - upperHalfY) + 0.12;
           const soffit34BAngle = Math.atan2(upperTopY - upperHalfY, run23);
-          const soffit34B = new THREE.Mesh(new THREE.BoxGeometry(soffit34BLen, 0.22, 1.32), matCreamSolid);
+          const soffit34B = new THREE.Mesh(new THREE.BoxGeometry(soffit34BLen, 0.22, 1.16), matCreamSolid);
           soffit34B.position.set(xSign * ((stair23StartX + stair23EndX) / 2 + 0.04), (upperHalfY + upperTopY) / 2 - 0.11, stair34Z);
           soffit34B.rotation.z = -xSign * soffit34BAngle;
           floor23Group.add(soffit34B);
-          addSlopedFlightRail(xSign * stair23EndX, upperHalfY + 0.88, xSign * stair23StartX, upperTopY + 0.88, -14.18, 4);
+          addSlopedFlightRail(xSign * stair23EndX, upperHalfY + 0.88, xSign * stair23StartX, upperTopY + 0.88, -16.50, 4);
           // 上層半平台北緣水平木質扶手（銜接回折段斜向扶手）
-          addBox(floor23Group, `${cornerLabel}上層半平台扶手`, OUTER_X - stair23EndX + 0.04, 0.055, 0.09, xSign * ((stair23EndX + OUTER_X) / 2), upperHalfY + 0.88, -15.50, matWoodRail, false, false);
+          addBox(floor23Group, `${cornerLabel}上層半平台扶手`, OUTER_X - stair23EndX + 0.04, 0.055, 0.09, xSign * ((stair23EndX + OUTER_X) / 2), upperHalfY + 0.88, -17.75, matWoodRail, false, false);
           [stair23EndX + 0.12, OUTER_X - 0.12].forEach((px) => {
             const p = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.88, 8), matStainless);
-            p.position.set(xSign * px, upperHalfY + 0.44, -15.50);
+            p.position.set(xSign * px, upperHalfY + 0.44, -17.75);
             floor23Group.add(p);
           });
-          addBox(floor23Group, `${cornerLabel} 頂層收頭平台`, stair23StartX - innerX, 0.20, 3.02, xSign * ((innerX + stair23StartX) / 2), upperTopY - 0.10, -14.04, matCreamSolid);
+          addBox(floor23Group, `${cornerLabel} 頂層收頭平台`, stair23StartX - innerX, 0.20, 2.78, xSign * ((innerX + stair23StartX) / 2), upperTopY - 0.10, -16.41, matCreamSolid);
 
           // 4. 2F 樓梯井轉角 L 型米白矮牆＋灰踢腳線＋雙橘黃色護角＋深棕木質扶手（依 S__92708922_0）
           const dwarfWallH = 0.78;
